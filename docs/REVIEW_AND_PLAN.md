@@ -63,27 +63,132 @@ Checked and matching: Toronto MLTT on $4M ($105,475), BC first-time buyer thresh
 - **Stay on Streamlit.** It runs locally with one command. The look comes from overriding it, not from Streamlit itself.
 - **One headline:** after tax, after selling, in today's dollars.
 
-### Target structure
+## Blueprint: the whole product
+
+Four layers. Each may only use the ones below it, and CI enforces that.
 
 ```
 rbv2/
-  inputs.py       one typed, validated input object; no guessing of units
-  engine.py       one monthly loop, used by the headline, Monte Carlo and heatmap
-  policy/         dated tables with source links: federal, ontario, bc, quebec
-  results.py      verdict, breakeven, cash to close
-  ui/             short files, one per screen section
+  app.py                 page layout only
+  ui/                    draws things; contains no math and no tax rules
+    theme.py             colours, sizes, chart style: the only place they are defined
+    inputs_main.py       the main questions
+    inputs_more.py       "More assumptions"
+    answer.py            verdict sentence and key numbers
+    charts.py            every chart
+    tab_costs.py  tab_what_if.py  tab_method.py
+    text.py              all labels and help text
+  outputs/               pdf.py, csv.py, scenario_file.py
+  model/                 the math; never imports Streamlit
+    inputs.py            one typed, validated input object
+    mortgage.py          payments, renewals, penalty
+    purchase.py          cash to close
+    simulate.py          the only monthly loop
+    results.py           verdict, break-even, costs, sensitivity
+    risk.py              many runs of simulate.py for the likely range and heatmap
+  policy/                dated tables, each with an official link
+    federal.py  ontario.py  toronto.py  bc.py  quebec.py  montreal.py
 ```
 
-No engine file over about 400 lines, and no silent `except`.
+How they talk: the screen builds one `Inputs` object, the model returns one `Results` object, and every card, chart, table, PDF and export reads that same object. Two parts of the screen therefore cannot disagree.
 
-### Keep, move, remove
+Rules: no file over about 400 lines; no silent `except`; the same rule is never written twice; a wrong or missing input shows a plain message instead of a number.
 
-- **Main screen:** verdict in one sentence, net-worth chart, cash to close, monthly cost, break-even year. About 10 inputs.
-- **"More assumptions":** remaining inputs, city presets, HBP, FHSA.
-- **"What if" tab:** heatmap, sensitivity, likely range (Monte Carlo), A/B compare.
-- **Keep:** save/load and PDF.
-- **Remove:** gradients, glow, emoji, pill headings, nested cards, custom tooltips, Basic/Advanced switch, always-visible Stop button, performance profiles.
-- **Look:** light and dark, system font, one accent colour, Streamlit's own theme settings, almost no custom CSS.
+### Every input and where it goes
+
+Current keys in brackets. Unkeyed controls are described in words.
+
+**Main screen (11)**
+
+| Question | Replaces |
+|---|---|
+| Where is the home? | `province`, `toronto`, `city_preset`; fills typical local values |
+| Home price | `price` |
+| Down payment | `down` |
+| Mortgage rate | `rate` |
+| Amortization | `amort` |
+| First-time buyer? | `first_time` |
+| Condo fees | `condo` |
+| Rent for a similar home | `rent` |
+| How long will you stay? | `years` |
+| Home price growth | `apprec` |
+| Investment return | `buyer_ret`, `renter_ret` as one number |
+
+**More assumptions, four closed groups**
+
+| Group | Fields |
+|---|---|
+| Buying | `purchase_legal_fee`, `home_inspection`, `other_closing_costs`, `sell_cost_pct`, `home_sale_legal_fee`, `p_tax_rate_pct`, `maint_rate_pct` merged with `repair_rate_pct`, `h_ins`, `o_util`, condo fee growth as one field (`condo_inf_mode`, `condo_inf_spread`, `condo_inf_custom`), special assessment amount and year (`special_assessment_amount`, `special_assessment_year`), `new_construction`, `is_foreign_buyer`, `down_payment_source` |
+| Renting | `rent_inf`; rent control as one choice of guideline, custom or none (`rent_control_enabled`, `rent_control_frequency`, `rent_control_cap_pct`); `moving_cost`, `moving_freq`, `r_ins`, `r_util` |
+| Programs | HBP: `hbp_enabled`, `hbp_withdrawal`. FHSA: `fhsa_enabled`, then balance and amount contributed instead of `fhsa_years_contributed`, `fhsa_annual_contribution`, `fhsa_return_pct` |
+| Taxes and money | One marginal tax rate replacing `investment_tax_mode`, `tax_r`, `cg_tax_end`, `fhsa_marginal_tax_rate_pct`; registered room (`reg_shelter_enabled`, `reg_initial_room`, `reg_annual_room`) as two fields; `is_principal_residence`; `general_inf`; `invest_surplus_input` becomes "How much of the monthly difference would you really invest?" from 0 to 100% |
+
+**What if tab**
+
+| Tool | Fields |
+|---|---|
+| Rates at renewal | `rate_mode`, `rate_reset_years`, `rate_reset_to`, `rate_reset_step_pp`, the +2% stress test, and breaking the mortgage early (`ird_enabled`, `mortgage_term_years`, `ird_rate_drop_pp`) |
+| Likely range | on/off, `ret_std_pct_ui`, `apprec_std_pct_ui`, `market_corr_input` |
+| Low, middle, high outlook | `scenario_select` |
+| Heatmap | `hm_axes` and its metric |
+| What matters most | sensitivity ranking, always in the headline measure |
+| Compare A and B | two saved scenarios side by side |
+
+**Removed**
+
+| Item | Why |
+|---|---|
+| `ui_mode`, `expert_mode` | One screen with closed groups does this job |
+| `num_sims`, `hm_grid_size`, `hm_mc_sims`, `bias_mc_sims`, `public_seed_mode`, `mc_seed` | Technical settings the app should choose |
+| `renter_uses_closing_input` | Switching it off makes the comparison unfair |
+| `discount_rate` | Today's dollars will use inflation |
+| `show_liquidation_view`, `assume_sale_end` | The headline always sells at the end; a "if you keep the home" line is shown beside it |
+| `tax_rules_asof` | Shown as a "rules checked on" date instead |
+| `cg_inclusion_policy`, `cg_inclusion_threshold` | Models a tax change that was cancelled |
+| `nw_show_be_marker`, `nw_shade_negative`, `hm_visual_smooth`, `buyer_series_mode`, `rent_series_mode`, `uc_view`, `bias_dash_mode`, `bias_dash_mc_metric`, `bias_dash_use_pv`, monthly/yearly table switch | The app should pick one good view |
+| `city_preset_filter_region`, `city_preset_filter_type`, `city_preset_filter_query` | One searchable list is enough |
+| `special_assessment_month_in_year` | No useful precision |
+| `assessed_value`, `ns_deed_transfer_rate_pct` | Only for provinces that are hidden for now |
+
+**Owner to decide:** the income and budget limits (`budget_enabled`, `budget_allow_withdraw` and three amounts), the crisis event (`crisis_enabled` and four settings), and the share link. Recommendation: remove the first, keep the crisis as a single "market crash" button in What if, and drop the link in favour of the scenario file.
+
+### Every result and where it goes
+
+| Today | New place |
+|---|---|
+| Before-tax and after-tax banners | One verdict sentence, plus the break-even year |
+| Eight detail cards | Four: cash to close, monthly cost of each, net worth of each |
+| Net-worth chart | Directly under the verdict |
+| Cash-to-close breakdown | Opens from the cash-to-close number |
+| Net-worth table with present-value columns | Yearly table, closed by default |
+| Costs tab: 3 charts, 5 tables | One "where the money goes" chart and one table |
+| Heatmap, bias dashboard, A/B compare | What if tab |
+| Assumptions, clarifications, province notes | "How this is calculated": every rule, its value, official link, date checked |
+| Diagnostics, effective inputs, run snapshot | Removed from the screen; covered by tests |
+| 12 download buttons | Three: PDF, yearly CSV, scenario file |
+
+### Look
+
+- **Eight colour roles only:** background, surface, text, quiet text, line, Buy, Rent and a warning colour for problems. Today the theme file has 43 solid and 175 semi-transparent colours.
+- Buy and Rent colours are used only for data, are the same everywhere including the PDF, and always have a word beside them. Red and green are not used for who wins.
+- Four text sizes, 16px body text. Today most custom text is 12px.
+- Space and headings separate sections, not boxes. Light and dark both designed.
+- Exact colours are chosen from the mock-ups, not in this document.
+
+### Wording and numbers
+
+- Plain questions, no "NW", "PV", "Δ", "pp" or "CapEx".
+- Verdict rounded to the nearest $1,000. Exact amounts in the table and exports.
+- If a small change in the assumptions flips the result, say "Too close to call". The threshold is set and tested in Phase 4.
+- Results state the assumptions they depend on most.
+
+### How it renders
+
+- Changing an input updates the answer at once, with no Run button.
+- The heatmap and likely range run only when their tab is open, so they never slow the main answer.
+- The answer stays visible while editing: beside the inputs on a computer, above them on a phone.
+- Targets, on the same machine as this review: first load under 4 seconds (now about 10), change to answer under 0.5 seconds (now about 0.55).
+- Keyboard and screen-reader labels on every input, and readable contrast in both modes.
 
 ## Phases
 
@@ -91,14 +196,15 @@ One PR each. Each must pass its check before the next starts.
 
 1. **Fix the live app's math.** Bugs 1 to 7 and 9. Check: the null test and independent-model test are added and pass; single run, Monte Carlo and heatmap agree with every option on.
 2. **Clean the base.** Pin versions, make mypy and formatting really fail, close duplicate PRs and stale branches (with owner approval). Check: a deliberate type error turns CI red.
-3. **New engine, Ontario.** Dated policy tables with sources, HST, CMHC surcharge, FHSA (bug 8). Check: matches the independent model to the cent and at least 10 hand-worked scenarios.
-4. **New screen.** Check: usable on a phone, answer visible without scrolling, about 10 main inputs, owner approves the look from screenshots first.
-5. **BC, then Quebec** including Montreal brackets. Check: every rate matched to an official page.
-6. **Local use and switch-over.** One-command start on Windows and Mac, scenarios saved to a local file. Old app removed only after owner sign-off.
+3. **Design first.** Clickable mock-up of the whole product, computer and phone, light and dark, with real corrected numbers. Check: owner approves fields, colours, wording and layout. This comes before the new engine because the screen decides which inputs and results the engine needs.
+4. **New model and policy tables, Ontario.** HST, CMHC surcharge, FHSA (bug 8). Check: matches the independent model to the cent and at least 10 hand-worked scenarios.
+5. **New screen** built to the approved mock-up. Check: usable on a phone, answer visible without scrolling, every item in this blueprint accounted for.
+6. **BC, then Quebec** including Montreal brackets. Check: every rate matched to an official page.
+7. **Local use and switch-over.** One-command start on Windows and Mac, scenarios saved to a local file, old scenario files still open. Old app removed only after owner sign-off.
 
-| After phase | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|
-| Expected score | 60 | 66 | 80 | 91 | 96 | 99 |
+| After phase | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Expected score | 60 | 66 | 66 | 80 | 91 | 96 | 99 |
 
 These are targets, to be re-scored after each phase.
 
