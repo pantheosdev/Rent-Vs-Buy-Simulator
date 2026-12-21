@@ -191,8 +191,12 @@ def b20_stress_test_qualifying_rate(contract_rate_pct: float, *, floor_pct: floa
 
 
 def b20_monthly_payment_at_qualifying_rate(
-    principal: float, contract_rate_pct: float, amortization_months: int = 300,
-    *, canadian_compounding: bool = True, floor_pct: float = 5.25
+    principal: float,
+    contract_rate_pct: float,
+    amortization_months: int = 300,
+    *,
+    canadian_compounding: bool = True,
+    floor_pct: float = 5.25,
 ) -> tuple[float, float, float]:
     """Calculate the mortgage payment at the B-20 qualifying rate.
 
@@ -295,8 +299,6 @@ def toronto_municipal_non_resident_tax_rate(
     if prov != "ontario":
         return 0.0
     return 0.10 if d >= dt.date(2025, 1, 1) else 0.0
-
-
 
 
 def foreign_buyer_tax_amount(

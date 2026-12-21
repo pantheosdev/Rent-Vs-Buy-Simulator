@@ -5,4 +5,4 @@ This repo is primarily a Streamlit app; the core logic is in the rbv/ package.
 
 from __future__ import annotations
 
-__version__ = "v2.95.0"
+__version__ = "v2.96.0"

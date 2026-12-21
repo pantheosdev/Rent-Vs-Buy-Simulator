@@ -9,12 +9,6 @@ Runs the checks that most commonly catch "looks good locally" issues before a pu
 Usage:
   python scripts/preflight.py
   python scripts/preflight.py --skip-qa
-  python scripts/preflight.py --run-vr-smoke
-
-Notes:
-- Visual regression compare is intentionally NOT run by default because it
-  requires Playwright + a baseline. Use --run-vr-smoke to at least ensure
-  snapshots can be produced.
 """
 
 from __future__ import annotations
@@ -59,8 +53,7 @@ SKIP_DIR_PREFIXES = (
     "venv/",
     "ENV/",
     "__pycache__/",
-    "tools/visual_regression/output/",
-    "tools/visual_regression/diffs/",
+    "tools/browser_output/",
     "rbv/qa/_artifacts/",
 )
 
@@ -114,7 +107,7 @@ def _check_no_large_files(max_mb: int) -> None:
     if bad:
         print(f"FAIL: Large files (> {max_mb}MB) found:")
         for p, sz in sorted(bad, key=lambda x: x[1], reverse=True):
-            print(f"  - {p.relative_to(ROOT)} ({sz/1024/1024:.1f}MB)")
+            print(f"  - {p.relative_to(ROOT)} ({sz / 1024 / 1024:.1f}MB)")
         raise SystemExit(1)
 
 
@@ -167,7 +160,6 @@ def _check_required_files() -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-qa", action="store_true")
-    ap.add_argument("--run-vr-smoke", action="store_true")
     ap.add_argument("--max-mb", type=int, default=15)
     args = ap.parse_args()
 
@@ -183,17 +175,12 @@ def main() -> int:
         print("FAIL: ruff not installed. Install dev deps:\n  pip install -r requirements-dev.txt")
         raise SystemExit(1)
     print("RBV preflight: running ruff")
-    # Apply formatting locally so you don't end up with a CI-only formatter mismatch.
-    _run(["ruff", "format", "."])
+    _run(["ruff", "format", "--check", "."])
     _run(["ruff", "check", "."])
 
     if not args.skip_qa:
         print("RBV preflight: running QA suite")
         _run([sys.executable, "run_all_qa.py"])
-
-    if args.run_vr_smoke:
-        print("RBV preflight: running visual regression smoke")
-        _run([sys.executable, "tools/visual_regression/vr_playwright.py", "--smoke"])
 
     print("RBV preflight: OK")
     return 0

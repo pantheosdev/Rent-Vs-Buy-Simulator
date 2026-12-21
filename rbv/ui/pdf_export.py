@@ -118,7 +118,6 @@ def try_build_rich_pdf(
         return None, f"Rich PDF renderer failed: {exc}"
 
 
-
 def finalize_pdf_with_fallback(
     *,
     rich_warning: str | None,

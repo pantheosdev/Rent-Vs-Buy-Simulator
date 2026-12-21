@@ -1,4 +1,12 @@
 # Changelog
+## v2.96.0 (2026-12-21)
+
+- PDF report: dashes, "≥" and "·" no longer appear as garbled characters; moving frequency shows "Never" when set to never.
+- Removed code that hid fake section names in every PDF so that tests would pass. The tests now check the real report.
+- Replaced a Streamlit feature that is due to be removed.
+- Library versions now have tested upper limits. `requirements.lock` holds every exact version.
+- CI now fails on bad formatting and type errors, runs on Python 3.11 and 3.13, and opens the app in a real browser at computer and phone size. This replaces the visual check, whose reference images were blank.
+
 ## v2.95.0 — Fair comparison fixes
 
 **Results change in this version.** Saved scenarios still open, but their numbers will differ from earlier versions.

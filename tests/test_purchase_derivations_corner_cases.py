@@ -32,4 +32,3 @@ def test_recompute_sets_zero_mortgage_when_home_is_fully_paid() -> None:
     enriched = enrich_cfg_with_purchase_derivations(cfg, force_recompute=True)
     assert "mort" in enriched
     assert enriched["mort"] == 0.0
-

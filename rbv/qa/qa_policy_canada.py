@@ -23,6 +23,7 @@ def _die(msg: str, code: int = 1) -> None:
 
 def _assert_close(name: str, got: float, exp: float, *, atol: float = 1e-9) -> None:
     import math
+
     try:
         g = float(got)
         e = float(exp)

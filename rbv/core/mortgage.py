@@ -77,6 +77,7 @@ def _pmt(principal: float, mr: float, n: int) -> float:
 # IRD Mortgage Prepayment Penalty
 # ---------------------------------------------------------------------------
 
+
 def ird_prepayment_penalty(
     remaining_balance: float,
     contract_rate_pct: float,

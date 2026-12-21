@@ -13,19 +13,9 @@ This checklist is intended for maintainers preparing a public GitHub release.
 5. Run the preflight script:
    - `python scripts/preflight.py`
 
-## Visual regression (recommended)
-Visual snapshots prevent UI regressions.
-
-1. Install dev deps:
-   - `pip install -r requirements-dev.txt`
-   - `python -m playwright install --with-deps chromium`
-2. Generate/update baseline images:
-   - `python tools/visual_regression/vr_playwright.py --update-baseline`
-3. Commit baseline images:
-   - `git add tools/visual_regression/baseline/*.png`
-   - `git commit -m "Update visual baselines"`
-4. Verify compare passes:
-   - `python tools/visual_regression/vr_playwright.py`
+## Browser check (required)
+- `make browser`
+- Look at the screenshots in `tools/browser_output/`.
 
 ## Repo sanity (required)
 - Confirm no secrets are present in the repo history.

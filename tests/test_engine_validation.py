@@ -94,9 +94,7 @@ def test_excessive_mortgage_rate_clamped():
         df, _close, _pmt, _win = _run({"rate": 500.0})
     assert df is not None
     messages = [str(w.message) for w in caught]
-    assert any("Mortgage rate" in m for m in messages), (
-        f"Expected 'Mortgage rate' warning, got: {messages}"
-    )
+    assert any("Mortgage rate" in m for m in messages), f"Expected 'Mortgage rate' warning, got: {messages}"
 
 
 def test_negative_rent_clamped():

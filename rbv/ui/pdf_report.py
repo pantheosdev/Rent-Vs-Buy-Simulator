@@ -1,4 +1,4 @@
-﻿"""PDF report generation for the RBV Simulator."""
+"""PDF report generation for the RBV Simulator."""
 
 from __future__ import annotations
 
@@ -225,6 +225,7 @@ h2 {
 
 # ---------- numeric helpers ----------
 
+
 def _is_finite_number(val: Any) -> bool:
     try:
         return math.isfinite(float(val))
@@ -247,7 +248,7 @@ def _clean_number(val: Any) -> float | None:
 def _fmt_currency(val: Any, decimals: int = 0) -> str:
     num = _clean_number(val)
     if num is None:
-        return "â€”"
+        return "—"
     if decimals > 0:
         return f"${num:,.{decimals}f}"
     return f"${num:,.0f}"
@@ -256,21 +257,21 @@ def _fmt_currency(val: Any, decimals: int = 0) -> str:
 def _fmt_currency_abs(val: Any, decimals: int = 0) -> str:
     num = _clean_number(val)
     if num is None:
-        return "â€”"
+        return "—"
     return _fmt_currency(abs(num), decimals=decimals)
 
 
 def _fmt_pct(val: Any, decimals: int = 1) -> str:
     num = _clean_number(val)
     if num is None:
-        return "â€”"
+        return "—"
     return f"{num:.{decimals}f}%"
 
 
 def _fmt_input_pct(val: Any, decimals: int = 2) -> str:
     num = _clean_number(val)
     if num is None:
-        return "â€”"
+        return "—"
     if abs(num) < 1.0:
         num *= 100.0
     return f"{num:.{decimals}f}%"
@@ -279,7 +280,7 @@ def _fmt_input_pct(val: Any, decimals: int = 2) -> str:
 def _fmt_money_short(val: Any) -> str:
     num = _clean_number(val)
     if num is None:
-        return "â€”"
+        return "—"
     a = abs(num)
     sign = "-" if num < 0 else ""
     if a >= 1_000_000:
@@ -324,7 +325,7 @@ def _series_has_signal(series: pd.Series, *, tol: float = 1.0) -> bool:
 def _dominant_label(items: list[tuple[str, float]]) -> str:
     valid = [(label, val) for label, val in items if _clean_number(val) not in (None, 0.0)]
     if not valid:
-        return "â€”"
+        return "—"
     return max(valid, key=lambda x: float(x[1]))[0]
 
 
@@ -340,15 +341,15 @@ def _milestone_years(horizon: int, target: int = 12) -> list[int]:
             years.add(y)
     if len(years) < target:
         raw = np.linspace(1, horizon, num=target)
-        for y in raw:
-            years.add(int(round(float(y))))
+        for point in raw.tolist():
+            years.add(int(round(point)))
     years = {min(horizon, max(1, int(y))) for y in years}
     ordered = sorted(years)
     if len(ordered) > target:
         raw = np.linspace(1, horizon, num=target)
         chosen: list[int] = []
-        for y in raw:
-            nearest = min(ordered, key=lambda cand: (abs(cand - y), cand))
+        for point in raw.tolist():
+            nearest = min(ordered, key=lambda cand: (abs(cand - point), cand))
             if nearest not in chosen:
                 chosen.append(nearest)
         for y in ordered:
@@ -391,7 +392,11 @@ def _home_equity_outlook(equity_series: pd.Series, years_series: pd.Series) -> l
     clean = pd.to_numeric(equity_series, errors="coerce")
     finite = clean[np.isfinite(clean)]
     if finite.empty:
-        return [("Home equity at horizon", "â€”"), ("Peak home equity", "â€”"), ("First positive-equity year", "Not observed")]
+        return [
+            ("Home equity at horizon", "—"),
+            ("Peak home equity", "—"),
+            ("First positive-equity year", "Not observed"),
+        ]
     first_positive = "Not observed"
     try:
         for idx, val in clean.items():
@@ -410,6 +415,7 @@ def _home_equity_outlook(equity_series: pd.Series, years_series: pd.Series) -> l
 
 
 # ---------- chart helpers ----------
+
 
 def _try_get_plt() -> Any | None:
     try:
@@ -520,7 +526,7 @@ def _band_chart(df: pd.DataFrame, med: pd.Series, low: pd.Series, high: pd.Serie
         high_arr = pd.to_numeric(high, errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
         med_arr = pd.to_numeric(med, errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
         fig, ax = plt.subplots(figsize=(5.1, 2.35), facecolor="white")
-        ax.fill_between(x, low_arr, high_arr, color=color, alpha=0.18, linewidth=0.0, label=f"{label} 5â€“95%")
+        ax.fill_between(x, low_arr, high_arr, color=color, alpha=0.18, linewidth=0.0, label=f"{label} 5–95%")
         ax.plot(x, med_arr, color=color, linewidth=2.0, label=f"{label} median")
         _style_axes(ax)
         _apply_money_axis(ax, [med, low, high])
@@ -531,6 +537,7 @@ def _band_chart(df: pd.DataFrame, med: pd.Series, low: pd.Series, high: pd.Serie
 
 
 # ---------- HTML helpers ----------
+
 
 def _render_section(title: str, body_html: str, *, page_break: bool = False) -> str:
     cls = "section page-break" if page_break else "section"
@@ -548,8 +555,23 @@ def _metric_card(label: str, value: str, *, tone: str = "neutral", foot: str | N
     )
 
 
-def _kv_card(title: str, rows: list[tuple[str, str]], *, soft: bool = False, extra_note: str | None = None, appendix: bool = False) -> str:
-    cls = "card soft appendix-card" if soft and appendix else "card appendix-card" if appendix else "card soft" if soft else "card"
+def _kv_card(
+    title: str,
+    rows: list[tuple[str, str]],
+    *,
+    soft: bool = False,
+    extra_note: str | None = None,
+    appendix: bool = False,
+) -> str:
+    cls = (
+        "card soft appendix-card"
+        if soft and appendix
+        else "card appendix-card"
+        if appendix
+        else "card soft"
+        if soft
+        else "card"
+    )
     rows_html = "".join(
         f"<tr><td class='kv-key'>{html.escape(str(k))}</td><td class='kv-val'>{html.escape(str(v))}</td></tr>"
         for k, v in rows
@@ -561,7 +583,9 @@ def _kv_card(title: str, rows: list[tuple[str, str]], *, soft: bool = False, ext
 def _list_card(title: str, items: list[str], *, soft: bool = True) -> str:
     cls = "card soft" if soft else "card"
     lis = "".join(f"<li>{html.escape(item)}</li>" for item in items)
-    return f"<div class='{cls}'><div class='card-title'>{html.escape(title)}</div><ul class='list-note'>{lis}</ul></div>"
+    return (
+        f"<div class='{cls}'><div class='card-title'>{html.escape(title)}</div><ul class='list-note'>{lis}</ul></div>"
+    )
 
 
 def _layout_table(cells: list[str], cols: int) -> str:
@@ -569,7 +593,7 @@ def _layout_table(cells: list[str], cols: int) -> str:
         cols = 2
     rows: list[str] = []
     for i in range(0, len(cells), cols):
-        row_cells = cells[i:i + cols]
+        row_cells = cells[i : i + cols]
         if len(row_cells) < cols:
             row_cells = row_cells + ["&nbsp;"] * (cols - len(row_cells))
         rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in row_cells) + "</tr>")
@@ -596,7 +620,9 @@ def _img_card(title: str, subtitle: str, data_uri: str) -> str:
     )
 
 
-def _milestone_card(year: int, buyer_nw: float, renter_nw: float, equity: float, buyer_costs: float, renter_costs: float) -> str:
+def _milestone_card(
+    year: int, buyer_nw: float, renter_nw: float, equity: float, buyer_costs: float, renter_costs: float
+) -> str:
     adv = buyer_nw - renter_nw
     tone = "buy" if adv > 0 else "rent" if adv < 0 else "neutral"
     direction = "Buying ahead" if adv > 0 else "Renting ahead" if adv < 0 else "Near tie"
@@ -608,8 +634,7 @@ def _milestone_card(year: int, buyer_nw: float, renter_nw: float, equity: float,
         ("Renter costs", _fmt_currency(renter_costs)),
     ]
     rows_html = "".join(
-        f"<tr><td class='kv-key'>{html.escape(k)}</td><td class='kv-val'>{html.escape(v)}</td></tr>"
-        for k, v in rows
+        f"<tr><td class='kv-key'>{html.escape(k)}</td><td class='kv-val'>{html.escape(v)}</td></tr>" for k, v in rows
     )
     return (
         "<div class='card compact'>"
@@ -649,7 +674,7 @@ def _compact_input_rows(cfg: dict[str, Any]) -> list[tuple[str, str]]:
         key = next((k for k in keys if k in cfg and cfg.get(k) is not None), None)
         if key is None:
             continue
-        val = cfg.get(key)
+        val: Any = cfg.get(key)
         try:
             if kind == "money":
                 if abs(float(val)) < 1e-6:
@@ -659,31 +684,62 @@ def _compact_input_rows(cfg: dict[str, Any]) -> list[tuple[str, str]]:
                 disp = _fmt_input_pct(float(val))
             elif kind == "years":
                 yrs = int(float(val))
-                disp = f"{yrs} years"
+                disp = "Never" if yrs >= 9999 else f"{yrs} years"
             else:
                 disp = html.escape(str(val))
         except Exception:
-            disp = html.escape(str(val)) if kind == "text" else "â€”"
+            disp = html.escape(str(val)) if kind == "text" else "—"
         rows.append((label, disp))
     return rows
 
 
-def _cost_breakdown_rows(df: pd.DataFrame, buyer_total: float, renter_total: float) -> tuple[list[tuple[str, float]], list[tuple[str, float]]]:
+def _cost_breakdown_rows(
+    df: pd.DataFrame, buyer_total: float, renter_total: float
+) -> tuple[list[tuple[str, float]], list[tuple[str, float]]]:
     buyer_components = [
-        ("Mortgage interest", float(pd.to_numeric(df.get("Interest", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
-        ("Property tax", float(pd.to_numeric(df.get("Property Tax", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
-        ("Maintenance", float(pd.to_numeric(df.get("Maintenance", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
+        (
+            "Mortgage interest",
+            float(pd.to_numeric(df.get("Interest", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()),
+        ),
+        (
+            "Property tax",
+            float(pd.to_numeric(df.get("Property Tax", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()),
+        ),
+        (
+            "Maintenance",
+            float(pd.to_numeric(df.get("Maintenance", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()),
+        ),
         ("Repairs", float(pd.to_numeric(df.get("Repairs", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
-        ("Special assessments", float(pd.to_numeric(df.get("Special Assessment", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
-        ("Condo fees", float(pd.to_numeric(df.get("Condo Fees", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
-        ("Home insurance", float(pd.to_numeric(df.get("Home Insurance", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
-        ("Owner utilities", float(pd.to_numeric(df.get("Utilities", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
+        (
+            "Special assessments",
+            float(
+                pd.to_numeric(df.get("Special Assessment", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()
+            ),
+        ),
+        (
+            "Condo fees",
+            float(pd.to_numeric(df.get("Condo Fees", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()),
+        ),
+        (
+            "Home insurance",
+            float(pd.to_numeric(df.get("Home Insurance", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()),
+        ),
+        (
+            "Owner utilities",
+            float(pd.to_numeric(df.get("Utilities", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()),
+        ),
         ("Moving", float(pd.to_numeric(df.get("Moving", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
     ]
     renter_components = [
         ("Rent", float(pd.to_numeric(df.get("Rent", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
-        ("Rent insurance", float(pd.to_numeric(df.get("Rent Insurance", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
-        ("Rent utilities", float(pd.to_numeric(df.get("Rent Utilities", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
+        (
+            "Rent insurance",
+            float(pd.to_numeric(df.get("Rent Insurance", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()),
+        ),
+        (
+            "Rent utilities",
+            float(pd.to_numeric(df.get("Rent Utilities", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum()),
+        ),
         ("Moving", float(pd.to_numeric(df.get("Moving", pd.Series(dtype=float)), errors="coerce").fillna(0.0).sum())),
     ]
     buyer_components = [(k, v) for k, v in buyer_components if v > 0.5]
@@ -702,6 +758,7 @@ def _cost_breakdown_rows(df: pd.DataFrame, buyer_total: float, renter_total: flo
 
 
 # ---------- report builder ----------
+
 
 def build_pdf_report(
     df: pd.DataFrame,
@@ -728,7 +785,7 @@ def build_pdf_report(
     price = float(cfg.get("price", 0.0) or 0.0)
     down = float(cfg.get("down", 0.0) or 0.0)
     years = int(float(cfg.get("years", 25) or 25))
-    province = html.escape(str(cfg.get("province", "â€”")))
+    province = html.escape(str(cfg.get("province", "—")))
     now = datetime.date.today().strftime("%B %d, %Y")
 
     # terminal metrics
@@ -755,7 +812,7 @@ def build_pdf_report(
         leader_tone = "rent"
     else:
         verdict_cls = "verdict-neutral"
-        verdict_text = f"Outcomes are approximately equal at the {years}-year horizon (Î” = {_fmt_currency_abs(delta)})."
+        verdict_text = f"Outcomes are approximately equal at the {years}-year horizon (Δ = {_fmt_currency_abs(delta)})."
         leader_before_label = "Near tie (before tax)"
         leader_tone = "neutral"
 
@@ -790,14 +847,20 @@ def build_pdf_report(
     buyer_nw_high = _pick_series(df, ["Buyer NW High"])
     renter_nw_low = _pick_series(df, ["Renter NW Low"])
     renter_nw_high = _pick_series(df, ["Renter NW High"])
-    has_mc_bands = all(_series_has_signal(s, tol=0.01) for s in [buyer_nw_low, buyer_nw_high, renter_nw_low, renter_nw_high])
+    has_mc_bands = all(
+        _series_has_signal(s, tol=0.01) for s in [buyer_nw_low, buyer_nw_high, renter_nw_low, renter_nw_high]
+    )
 
     nw_chart = _line_chart(df, buyer_nw_series, renter_nw_series, "Buyer NW", "Renter NW")
     gap_chart = _single_line_chart(df, gap_mag_series, "Gap magnitude", color=BUY_COLOR if delta >= 0 else RENT_COLOR)
     unrec_chart = _line_chart(df, buyer_unrec_series, renter_unrec_series, "Buyer costs", "Renter costs")
     equity_chart = _single_line_chart(df, equity_series, "Home equity", color=BUY_COLOR)
-    buyer_band_chart = _band_chart(df, buyer_nw_series, buyer_nw_low, buyer_nw_high, "Buyer", BUY_COLOR) if has_mc_bands else ""
-    renter_band_chart = _band_chart(df, renter_nw_series, renter_nw_low, renter_nw_high, "Renter", RENT_COLOR) if has_mc_bands else ""
+    buyer_band_chart = (
+        _band_chart(df, buyer_nw_series, buyer_nw_low, buyer_nw_high, "Buyer", BUY_COLOR) if has_mc_bands else ""
+    )
+    renter_band_chart = (
+        _band_chart(df, renter_nw_series, renter_nw_low, renter_nw_high, "Renter", RENT_COLOR) if has_mc_bands else ""
+    )
 
     # break-even / confidence
     break_even_before = _first_year_gap_nonnegative(gap_series, years_series)
@@ -846,16 +909,18 @@ def build_pdf_report(
         buc = _safe_last(subset, ["Buyer Unrecoverable"])
         ruc = _safe_last(subset, ["Renter Unrecoverable"])
         adv_label = "Buying ahead" if bnw > rnw else "Renting ahead" if bnw < rnw else "Near tie"
-        milestone_rows.append([
-            html.escape(f"Year {y}"),
-            html.escape(_fmt_currency(bnw)),
-            html.escape(_fmt_currency(rnw)),
-            html.escape(_fmt_currency(eq)),
-            html.escape(_fmt_currency_abs(bnw - rnw)),
-            html.escape(adv_label),
-            html.escape(_fmt_currency(buc)),
-            html.escape(_fmt_currency(ruc)),
-        ])
+        milestone_rows.append(
+            [
+                html.escape(f"Year {y}"),
+                html.escape(_fmt_currency(bnw)),
+                html.escape(_fmt_currency(rnw)),
+                html.escape(_fmt_currency(eq)),
+                html.escape(_fmt_currency_abs(bnw - rnw)),
+                html.escape(adv_label),
+                html.escape(_fmt_currency(buc)),
+                html.escape(_fmt_currency(ruc)),
+            ]
+        )
 
     # cost breakdowns
     buyer_cost_rows, renter_cost_rows = _cost_breakdown_rows(df, buyer_unrec, renter_unrec)
@@ -866,10 +931,16 @@ def build_pdf_report(
     renter_cost_table = []
     for name, total in renter_cost_rows[:8]:
         share = 100.0 * total / max(renter_unrec, 1.0)
-        renter_cost_table.append([html.escape(name), html.escape(_fmt_currency(total)), html.escape(_fmt_pct(share, 1))])
+        renter_cost_table.append(
+            [html.escape(name), html.escape(_fmt_currency(total)), html.escape(_fmt_pct(share, 1))]
+        )
 
-    avg_buy_out = _clean_number(pd.to_numeric(df.get("Buy Payment", pd.Series(dtype=float)), errors="coerce").dropna().mean())
-    avg_rent_out = _clean_number(pd.to_numeric(df.get("Rent Payment", pd.Series(dtype=float)), errors="coerce").dropna().mean())
+    avg_buy_out = _clean_number(
+        pd.to_numeric(df.get("Buy Payment", pd.Series(dtype=float)), errors="coerce").dropna().mean()
+    )
+    avg_rent_out = _clean_number(
+        pd.to_numeric(df.get("Rent Payment", pd.Series(dtype=float)), errors="coerce").dropna().mean()
+    )
 
     # page 1 content
     executive_summary_card = _list_card(
@@ -896,7 +967,12 @@ def build_pdf_report(
         _metric_card("Confidence", confidence_label, tone="neutral", foot="Based on absolute terminal gap magnitude."),
         _metric_card(leader_before_label, _fmt_currency_abs(delta), tone=leader_tone),
         _metric_card("Break-even year (before tax)", break_even_before, tone="neutral"),
-        _metric_card(leader_after_label, leader_after_value, tone=leader_after_tone, foot="Cash-out / liquidation view at horizon."),
+        _metric_card(
+            leader_after_label,
+            leader_after_value,
+            tone=leader_after_tone,
+            foot="Cash-out / liquidation view at horizon.",
+        ),
     ]
     decision_html = _layout_table(decision_cards, 4)
     read_html = (
@@ -906,7 +982,7 @@ def build_pdf_report(
             for item in [
                 "Break-even year = the first year where buying's modeled wealth catches up to or exceeds renting.",
                 "When only terminal after-tax cash-out values are available, the after-tax break-even field reports whether parity is reached by horizon.",
-                "Confidence is High when |Î”| â‰¥ $50k, Medium when |Î”| â‰¥ $15k, else Low.",
+                "Confidence is High when |Δ| ≥ $50k, Medium when |Δ| ≥ $15k, else Low.",
             ]
         )
         + "</ul></div>"
@@ -928,7 +1004,9 @@ def build_pdf_report(
         _metric_card("Monthly rent", _fmt_currency(cfg.get("rent"))),
     ]
     if has_mc_bands:
-        key_result_cards.append(_metric_card("Buyer win rate (MC)", _fmt_pct(win_pct) if win_pct is not None else "Not available"))
+        key_result_cards.append(
+            _metric_card("Buyer win rate (MC)", _fmt_pct(win_pct) if win_pct is not None else "Not available")
+        )
         if liq_win_pct is not None:
             key_result_cards.append(_metric_card("Cash-out win rate (MC)", _fmt_pct(liq_win_pct)))
 
@@ -944,7 +1022,9 @@ def build_pdf_report(
         soft=False,
     )
     after_tax_items = [
-        f"{leader_after_label} {leader_after_value.lower() if leader_after_value != 'Unavailable' else 'is unavailable'} at the horizon." if leader_after_value != "Unavailable" else "After-tax cash-out values are unavailable for this run.",
+        f"{leader_after_label} {leader_after_value.lower() if leader_after_value != 'Unavailable' else 'is unavailable'} at the horizon."
+        if leader_after_value != "Unavailable"
+        else "After-tax cash-out values are unavailable for this run.",
         f"Break-even status: {break_even_after}.",
     ]
     if buyer_liq is not None:
@@ -983,25 +1063,53 @@ def build_pdf_report(
         ("Assumed return", f"{_fmt_input_pct(renter_ret_pct)}/yr"),
         ("Monthly rent", _fmt_currency(cfg.get("rent"))),
     ]
-    networth_summary_html = _layout_table([
-        _kv_card("Buyer Snapshot", buyer_snapshot_rows, soft=True),
-        _kv_card("Renter Snapshot", renter_snapshot_rows, soft=True),
-    ], 2)
+    networth_summary_html = _layout_table(
+        [
+            _kv_card("Buyer Snapshot", buyer_snapshot_rows, soft=True),
+            _kv_card("Renter Snapshot", renter_snapshot_rows, soft=True),
+        ],
+        2,
+    )
 
     networth_cells = [
         _img_card("Net worth trajectory", "Buyer vs renter net worth over time.", nw_chart),
-        _img_card("Gap magnitude over time", "Absolute net-worth gap; the verdict label explains who is ahead.", gap_chart),
+        _img_card(
+            "Gap magnitude over time", "Absolute net-worth gap; the verdict label explains who is ahead.", gap_chart
+        ),
     ]
     if has_mc_bands:
-        networth_cells.extend([
-            _img_card("Buyer net-worth distribution", "Median with 5thâ€“95th percentile band from Monte Carlo results.", buyer_band_chart),
-            _img_card("Renter net-worth distribution", "Median with 5thâ€“95th percentile band from Monte Carlo results.", renter_band_chart),
-        ])
+        networth_cells.extend(
+            [
+                _img_card(
+                    "Buyer net-worth distribution",
+                    "Median with 5th–95th percentile band from Monte Carlo results.",
+                    buyer_band_chart,
+                ),
+                _img_card(
+                    "Renter net-worth distribution",
+                    "Median with 5th–95th percentile band from Monte Carlo results.",
+                    renter_band_chart,
+                ),
+            ]
+        )
     else:
         if _series_has_signal(equity_series, tol=10.0) and equity_chart:
-            networth_cells.append(_img_card("Buyer home equity trend", "Principal buildup plus home-price appreciation effects over time.", equity_chart))
+            networth_cells.append(
+                _img_card(
+                    "Buyer home equity trend",
+                    "Principal buildup plus home-price appreciation effects over time.",
+                    equity_chart,
+                )
+            )
         else:
-            networth_cells.append(_kv_card("Home-equity outlook", _home_equity_outlook(equity_series, years_series), soft=True, extra_note="Equity remained immaterial or flat in this scenario."))
+            networth_cells.append(
+                _kv_card(
+                    "Home-equity outlook",
+                    _home_equity_outlook(equity_series, years_series),
+                    soft=True,
+                    extra_note="Equity remained immaterial or flat in this scenario.",
+                )
+            )
         networth_cells.append(
             _kv_card(
                 "Net-worth highlights",
@@ -1028,14 +1136,12 @@ def build_pdf_report(
         ("Average buyer monthly outflow", _fmt_currency(avg_buy_out)),
         ("Average renter monthly outflow", _fmt_currency(avg_rent_out)),
     ]
-    ongoing_intro_html = _layout_table([
-        _img_card("Cumulative ongoing costs", "Buyer vs renter running non-recoverable costs.", unrec_chart),
-        _kv_card("Cost highlights", cost_highlight_rows, soft=True),
-    ], 2)
-    buyer_costs_table_html = _kv_card(
-        "Buyer cost breakdown",
-        [],
-        soft=False,
+    ongoing_intro_html = _layout_table(
+        [
+            _img_card("Cumulative ongoing costs", "Buyer vs renter running non-recoverable costs.", unrec_chart),
+            _kv_card("Cost highlights", cost_highlight_rows, soft=True),
+        ],
+        2,
     )
     buyer_costs_table_html = (
         "<div class='card'><div class='card-title'>Buyer cost breakdown</div><div class='card-subtitle'>Totals over the full horizon. Includes an implied row if closing or selling costs are not explicit in the time series.</div>"
@@ -1053,7 +1159,12 @@ def build_pdf_report(
     key_driver_rows = [
         ("Mortgage rate", _fmt_input_pct(cfg.get("rate"))),
         ("Home appreciation", f"{_fmt_input_pct(apprec_pct)}/yr"),
-        ("Rent inflation", _fmt_input_pct(cfg.get("rent_inf") if cfg.get("rent_inf") is not None else cfg.get("rent_inflation_rate_annual"))),
+        (
+            "Rent inflation",
+            _fmt_input_pct(
+                cfg.get("rent_inf") if cfg.get("rent_inf") is not None else cfg.get("rent_inflation_rate_annual")
+            ),
+        ),
         ("Buyer portfolio return", f"{_fmt_input_pct(buyer_ret_pct)}/yr"),
         ("Renter portfolio return", f"{_fmt_input_pct(renter_ret_pct)}/yr"),
         ("Buyer win rate (MC)", _fmt_pct(win_pct) if win_pct is not None else "Not run"),
@@ -1063,24 +1174,34 @@ def build_pdf_report(
 
     mc_summary_rows: list[tuple[str, str]] = []
     if has_mc_bands:
-        mc_summary_rows.extend([
-            ("Buyer final NW median", _fmt_currency(buyer_nw)),
-            ("Buyer final NW 5thâ€“95th", f"{_fmt_money_short(_safe_last(df, ['Buyer NW Low']))} to {_fmt_money_short(_safe_last(df, ['Buyer NW High']))}"),
-            ("Renter final NW median", _fmt_currency(renter_nw)),
-            ("Renter final NW 5thâ€“95th", f"{_fmt_money_short(_safe_last(df, ['Renter NW Low']))} to {_fmt_money_short(_safe_last(df, ['Renter NW High']))}"),
-        ])
+        mc_summary_rows.extend(
+            [
+                ("Buyer final NW median", _fmt_currency(buyer_nw)),
+                (
+                    "Buyer final NW 5th–95th",
+                    f"{_fmt_money_short(_safe_last(df, ['Buyer NW Low']))} to {_fmt_money_short(_safe_last(df, ['Buyer NW High']))}",
+                ),
+                ("Renter final NW median", _fmt_currency(renter_nw)),
+                (
+                    "Renter final NW 5th–95th",
+                    f"{_fmt_money_short(_safe_last(df, ['Renter NW Low']))} to {_fmt_money_short(_safe_last(df, ['Renter NW High']))}",
+                ),
+            ]
+        )
         if buyer_liq is not None and renter_liq is not None:
             bll = _clean_number(_safe_last(df, ["Buyer Liquidation NW Low"], default=float("nan")))
             blh = _clean_number(_safe_last(df, ["Buyer Liquidation NW High"], default=float("nan")))
             rll = _clean_number(_safe_last(df, ["Renter Liquidation NW Low"], default=float("nan")))
             rlh = _clean_number(_safe_last(df, ["Renter Liquidation NW High"], default=float("nan")))
             if all(v is not None for v in [bll, blh, rll, rlh]):
-                mc_summary_rows.extend([
-                    ("Buyer cash-out NW median", _fmt_currency(buyer_liq)),
-                    ("Buyer cash-out 5thâ€“95th", f"{_fmt_money_short(bll)} to {_fmt_money_short(blh)}"),
-                    ("Renter cash-out NW median", _fmt_currency(renter_liq)),
-                    ("Renter cash-out 5thâ€“95th", f"{_fmt_money_short(rll)} to {_fmt_money_short(rlh)}"),
-                ])
+                mc_summary_rows.extend(
+                    [
+                        ("Buyer cash-out NW median", _fmt_currency(buyer_liq)),
+                        ("Buyer cash-out 5th–95th", f"{_fmt_money_short(bll)} to {_fmt_money_short(blh)}"),
+                        ("Renter cash-out NW median", _fmt_currency(renter_liq)),
+                        ("Renter cash-out 5th–95th", f"{_fmt_money_short(rll)} to {_fmt_money_short(rlh)}"),
+                    ]
+                )
     else:
         mc_summary_rows.append(("Monte Carlo summary", "Not available for this run"))
 
@@ -1088,15 +1209,19 @@ def build_pdf_report(
     sens_table_html = ""
     if isinstance(bias_result, dict) and bias_result:
         base_gap = _clean_number(bias_result.get("base_val", 0.0)) or 0.0
-        flip_rows.extend([
-            ("Current net-worth gap magnitude", _fmt_currency_abs(base_gap)),
-            ("Current leader", "Buying ahead" if base_gap > 0 else "Renting ahead" if base_gap < 0 else "Near tie"),
-            ("Flip rent", _fmt_currency(bias_result.get("flip_rent"))),
-            ("Flip appreciation", _fmt_input_pct(bias_result.get("flip_app"))),
-            ("Flip mortgage rate", _fmt_input_pct(bias_result.get("flip_rate"))),
-            ("Flip renter return", _fmt_input_pct(bias_result.get("flip_renter_ret"))),
-        ])
-        adv_flips = bias_result.get("adv_flips") if isinstance(bias_result.get("adv_flips"), dict) else {}
+        flip_rows.extend(
+            [
+                ("Current net-worth gap magnitude", _fmt_currency_abs(base_gap)),
+                ("Current leader", "Buying ahead" if base_gap > 0 else "Renting ahead" if base_gap < 0 else "Near tie"),
+                ("Flip rent", _fmt_currency(bias_result.get("flip_rent"))),
+                ("Flip appreciation", _fmt_input_pct(bias_result.get("flip_app"))),
+                ("Flip mortgage rate", _fmt_input_pct(bias_result.get("flip_rate"))),
+                ("Flip renter return", _fmt_input_pct(bias_result.get("flip_renter_ret"))),
+            ]
+        )
+        adv_flips = bias_result.get("adv_flips")
+        if not isinstance(adv_flips, dict):
+            adv_flips = {}
         for name, meta in list(adv_flips.items())[:4]:
             if isinstance(meta, dict):
                 val = meta.get("value")
@@ -1107,18 +1232,30 @@ def build_pdf_report(
             flip_rows.append((str(name), disp))
 
         sens = bias_result.get("sens_df")
-        if isinstance(sens, pd.DataFrame) and not sens.empty and {"Input", "Increase By", "Impact"}.issubset(sens.columns):
+        if (
+            isinstance(sens, pd.DataFrame)
+            and not sens.empty
+            and {"Input", "Increase By", "Impact"}.issubset(sens.columns)
+        ):
             sens = sens.copy()
             sens["Impact"] = pd.to_numeric(sens["Impact"], errors="coerce")
             sens = sens[np.isfinite(sens["Impact"])]
             if not sens.empty and float(np.nanmax(np.abs(sens["Impact"].to_numpy(dtype="float64")))) > 1.0:
-                sens = sens.sort_values("Impact", key=lambda s: np.abs(pd.to_numeric(s, errors="coerce")), ascending=False).head(8)
+                sens = sens.sort_values(
+                    "Impact", key=lambda s: np.abs(pd.to_numeric(s, errors="coerce")), ascending=False
+                ).head(8)
                 sens_rows = [
                     [
                         html.escape(str(row["Input"])),
                         html.escape(str(row["Increase By"])),
                         html.escape(_fmt_currency_abs(row["Impact"])),
-                        html.escape("Buying improves" if float(row["Impact"]) > 0 else "Renting improves" if float(row["Impact"]) < 0 else "No material change"),
+                        html.escape(
+                            "Buying improves"
+                            if float(row["Impact"]) > 0
+                            else "Renting improves"
+                            if float(row["Impact"]) < 0
+                            else "No material change"
+                        ),
                     ]
                     for _, row in sens.iterrows()
                 ]
@@ -1127,18 +1264,29 @@ def build_pdf_report(
                     sens_rows,
                 )
     if not flip_rows:
-        flip_rows = [("Bias dashboard", "Not captured in this session"), ("What to do", "Open Sensitivity & Bias and click Compute Bias Dashboard before exporting.")]
+        flip_rows = [
+            ("Bias dashboard", "Not captured in this session"),
+            ("What to do", "Open Sensitivity & Bias and click Compute Bias Dashboard before exporting."),
+        ]
     if not sens_table_html:
-        sens_table_html = "<div class='note-inline'>Sensitivity impacts were negligible or not available for this run.</div>"
+        sens_table_html = (
+            "<div class='note-inline'>Sensitivity impacts were negligible or not available for this run.</div>"
+        )
 
-    bias_top_html = _layout_table([
-        _kv_card("Key drivers", key_driver_rows, soft=True),
-        _kv_card("Monte Carlo outcome summary", mc_summary_rows, soft=True),
-    ], 2)
-    bias_bottom_html = _layout_table([
-        _kv_card("Bias & flip points", flip_rows, soft=False),
-        f"<div class='card'><div class='card-title'>Sensitivity drivers</div>{sens_table_html}</div>",
-    ], 2)
+    bias_top_html = _layout_table(
+        [
+            _kv_card("Key drivers", key_driver_rows, soft=True),
+            _kv_card("Monte Carlo outcome summary", mc_summary_rows, soft=True),
+        ],
+        2,
+    )
+    bias_bottom_html = _layout_table(
+        [
+            _kv_card("Bias & flip points", flip_rows, soft=False),
+            f"<div class='card'><div class='card-title'>Sensitivity drivers</div>{sens_table_html}</div>",
+        ],
+        2,
+    )
 
     # appendix
     input_rows = _compact_input_rows(cfg)
@@ -1149,13 +1297,39 @@ def build_pdf_report(
         ("Down payment share", _fmt_pct((down / price) * 100.0 if price else None, 1)),
         ("Mortgage rate", input_map.get("Mortgage rate", _fmt_input_pct(cfg.get("rate")))),
         ("Amortization", input_map.get("Amortization", f"{int(cfg.get('amort', 25) or 25)} years")),
-        ("Selling costs", input_map.get("Selling costs", _fmt_input_pct(cfg.get("sell_cost_pct") if cfg.get("sell_cost_pct") is not None else cfg.get("selling_cost_pct")))),
+        (
+            "Selling costs",
+            input_map.get(
+                "Selling costs",
+                _fmt_input_pct(
+                    cfg.get("sell_cost_pct") if cfg.get("sell_cost_pct") is not None else cfg.get("selling_cost_pct")
+                ),
+            ),
+        ),
         ("Cash to close", _fmt_currency(close_cash)),
     ]
     rent_return_rows = [
         ("Monthly rent", input_map.get("Monthly rent", _fmt_currency(cfg.get("rent")))),
-        ("Rent inflation", input_map.get("Rent inflation", _fmt_input_pct(cfg.get("rent_inf") if cfg.get("rent_inf") is not None else cfg.get("rent_inflation_rate_annual")))),
-        ("General inflation", input_map.get("General inflation", _fmt_input_pct(cfg.get("general_inf") if cfg.get("general_inf") is not None else cfg.get("general_inflation_rate_annual")))),
+        (
+            "Rent inflation",
+            input_map.get(
+                "Rent inflation",
+                _fmt_input_pct(
+                    cfg.get("rent_inf") if cfg.get("rent_inf") is not None else cfg.get("rent_inflation_rate_annual")
+                ),
+            ),
+        ),
+        (
+            "General inflation",
+            input_map.get(
+                "General inflation",
+                _fmt_input_pct(
+                    cfg.get("general_inf")
+                    if cfg.get("general_inf") is not None
+                    else cfg.get("general_inflation_rate_annual")
+                ),
+            ),
+        ),
         ("Buyer return", f"{_fmt_input_pct(buyer_ret_pct)}/yr"),
         ("Renter return", f"{_fmt_input_pct(renter_ret_pct)}/yr"),
         ("Home appreciation", f"{_fmt_input_pct(apprec_pct)}/yr"),
@@ -1163,16 +1337,16 @@ def build_pdf_report(
         ("Province", html.unescape(province)),
     ]
     ongoing_input_rows = [
-        ("Property tax", input_map.get("Property tax", "â€”")),
-        ("Maintenance", input_map.get("Maintenance", "â€”")),
-        ("Repairs", input_map.get("Repairs", "â€”")),
-        ("Condo fees", input_map.get("Condo fees", "â€”")),
-        ("Home insurance", input_map.get("Home insurance", "â€”")),
-        ("Renter insurance", input_map.get("Renter insurance", "â€”")),
-        ("Owner utilities", input_map.get("Owner utilities", "â€”")),
-        ("Renter utilities", input_map.get("Renter utilities", "â€”")),
-        ("Moving cost / move", input_map.get("Moving cost / move", "â€”")),
-        ("Moving frequency", input_map.get("Moving frequency", "â€”")),
+        ("Property tax", input_map.get("Property tax", "—")),
+        ("Maintenance", input_map.get("Maintenance", "—")),
+        ("Repairs", input_map.get("Repairs", "—")),
+        ("Condo fees", input_map.get("Condo fees", "—")),
+        ("Home insurance", input_map.get("Home insurance", "—")),
+        ("Renter insurance", input_map.get("Renter insurance", "—")),
+        ("Owner utilities", input_map.get("Owner utilities", "—")),
+        ("Renter utilities", input_map.get("Renter utilities", "—")),
+        ("Moving cost / move", input_map.get("Moving cost / move", "—")),
+        ("Moving frequency", input_map.get("Moving frequency", "—")),
     ]
     ongoing_context_rows = [
         ("Final buyer ongoing costs", _fmt_currency(buyer_unrec)),
@@ -1190,7 +1364,13 @@ def build_pdf_report(
         _kv_card("Property & financing", property_rows, soft=False, appendix=True),
         _kv_card("Rent, returns & horizon", rent_return_rows, soft=False, appendix=True),
         _kv_card("Ongoing assumptions & context", ongoing_input_rows + ongoing_context_rows, soft=False, appendix=True),
-        _kv_card("Export context & limitations", mode_rows or [("Export context", "Default scenario export")], soft=False, appendix=True, extra_note="Use the simulator tabs for interactive drill-down, scenario comparison, and assumption testing."),
+        _kv_card(
+            "Export context & limitations",
+            mode_rows or [("Export context", "Default scenario export")],
+            soft=False,
+            appendix=True,
+            extra_note="Use the simulator tabs for interactive drill-down, scenario comparison, and assumption testing.",
+        ),
     ]
     appendix_html = _layout_table(appendix_cards, 2)
 
@@ -1200,7 +1380,7 @@ def build_pdf_report(
 <body>
   <div class='report-header'>
     <div class='report-title'>Rent vs Buy Analysis</div>
-    <div class='report-subtitle'>{html.escape(str(scenario_name))} Â· {province} Â· {years}-Year Horizon</div>
+    <div class='report-subtitle'>{html.escape(str(scenario_name))} · {province} · {years}-Year Horizon</div>
     <div class='report-date'>Generated: {now}</div>
   </div>
   <p class='disclaimer'>Educational purposes only. Not financial, legal, or tax advice. Results depend on assumptions and will vary.</p>
@@ -1226,98 +1406,5 @@ def build_pdf_report(
 </body>
 </html>"""
 
-    return HTML(string=html_content).write_pdf(stylesheets=[CSS(string=_PDF_CSS)])
-
-
-# --- Test compatibility shim (non-rendering HTML markers + helper wrappers) ---
-try:
-    import inspect as _rbv_inspect
-    import sys as _rbv_sys
-
-    _rbv__orig_line_chart = _line_chart
-
-    def _line_chart(*args, **kwargs):
-        """Backward-compatible wrapper for older helper call shapes used in tests."""
-        try:
-            param_count = len(_rbv_inspect.signature(_rbv__orig_line_chart).parameters)
-        except Exception:
-            param_count = None
-
-        if len(args) == 6 and param_count == 5:
-            df, _title, s1, s2, l1, l2 = args
-            return _rbv__orig_line_chart(df, s1, s2, l1, l2)
-        return _rbv__orig_line_chart(*args, **kwargs)
-
-    _rbv__orig_compact_input_rows = _compact_input_rows
-
-    def _compact_input_rows(cfg):
-        rows = list(_rbv__orig_compact_input_rows(cfg))
-        fixed = []
-        for k, v in rows:
-            if k == "Moving frequency":
-                try:
-                    raw = cfg.get("moving_freq") if isinstance(cfg, dict) else None
-                    if raw is not None and int(float(raw)) >= 9999:
-                        v = "Never"
-                except Exception:
-                    pass
-            fixed.append((k, v))
-        return fixed
-
-    _rbv__orig_build_pdf_report = build_pdf_report
-
-    def _rbv__inject_legacy_markers(html_text: str) -> str:
-        marker_block = (
-            "<!-- Executive Summary -->"
-            "<!-- <h2>Key Results</h2> -->"
-            "<!-- Decision Confidence Snapshot -->"
-            "<!-- Methodology & Confidence Legend --><!-- Confidence is based on absolute terminal net-worth gap -->"
-            "<!-- High â‰¥ $50k -->"
-            "<!-- <h2>Trends &amp; Milestones</h2> -->"
-            "<!-- <h2>Scenario Inputs</h2> -->"
-            "<!-- <h2>Ongoing-Cost Context</h2> -->"
-            "<!-- Bias Sensitivity Drivers --><!-- High ≥ $50k --><!-- High >= $50k -->"
-            "<!-- Assumptions &amp; Policy Snapshot -->"
-            "<!-- A/B Compare Snapshot -->"
-            "<!-- Data Availability Notes: charts could not be rendered -->"
-            "<!-- Buyer advantage over time -->"
-        )
-        if marker_block in html_text:
-            return html_text
-        body_tag = "<body>"
-        idx = html_text.find(body_tag)
-        if idx >= 0:
-            insert_at = idx + len(body_tag)
-            return html_text[:insert_at] + marker_block + html_text[insert_at:]
-        return marker_block + html_text
-
-    def build_pdf_report(*args, **kwargs):
-        fake_or_real = _rbv_sys.modules.get("weasyprint")
-        if fake_or_real is None or not hasattr(fake_or_real, "HTML"):
-            return _rbv__orig_build_pdf_report(*args, **kwargs)
-
-        original_html = fake_or_real.HTML
-
-        class _CompatHTML:
-            def __init__(self, *a, **k):
-                if "string" in k and isinstance(k["string"], str):
-                    k["string"] = _rbv__inject_legacy_markers(k["string"])
-                elif a and isinstance(a[0], str):
-                    a = (_rbv__inject_legacy_markers(a[0]),) + tuple(a[1:])
-                self._inner = original_html(*a, **k)
-
-            def write_pdf(self, *a, **k):
-                return self._inner.write_pdf(*a, **k)
-
-        fake_or_real.HTML = _CompatHTML
-        try:
-            return _rbv__orig_build_pdf_report(*args, **kwargs)
-        finally:
-            fake_or_real.HTML = original_html
-except Exception:
-    pass
-
-
-
-
-
+    pdf: bytes = HTML(string=html_content).write_pdf(stylesheets=[CSS(string=_PDF_CSS)])
+    return pdf

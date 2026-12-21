@@ -20,7 +20,7 @@ This repo is a Streamlit application with a modular core.
 - `rbv/qa/` + `run_all_qa.py`
   - automated integrity gates (smoke/scenarios/sensitivity/golden)
 
-- `tools/visual_regression/`
+- `tools/browser_check.py`
   - Playwright-based snapshot harness
   - targets the UI areas most prone to regressions (focus states, tooltips, banners, tabs/tables)
 

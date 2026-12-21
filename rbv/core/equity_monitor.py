@@ -5,6 +5,7 @@ the buyer has negative equity (owes more than the home is worth). This is
 important context for users — the simulator assumes the buyer keeps paying
 even when underwater, which may not reflect real behavior.
 """
+
 from __future__ import annotations
 
 from typing import Any

@@ -313,15 +313,17 @@ class TestExtractTerminalMetrics:
         assert m["buyer_nw_final"] is None
 
     def test_valid_df(self) -> None:
-        df = pd.DataFrame({
-            "Month": range(1, 13),
-            "Buyer Net Worth": [i * 1000 for i in range(1, 13)],
-            "Renter Net Worth": [i * 900 for i in range(1, 13)],
-            "Buyer PV NW": [i * 950 for i in range(1, 13)],
-            "Renter PV NW": [i * 850 for i in range(1, 13)],
-            "Buyer Unrecoverable": [500.0] * 12,
-            "Renter Unrecoverable": [300.0] * 12,
-        })
+        df = pd.DataFrame(
+            {
+                "Month": range(1, 13),
+                "Buyer Net Worth": [i * 1000 for i in range(1, 13)],
+                "Renter Net Worth": [i * 900 for i in range(1, 13)],
+                "Buyer PV NW": [i * 950 for i in range(1, 13)],
+                "Renter PV NW": [i * 850 for i in range(1, 13)],
+                "Buyer Unrecoverable": [500.0] * 12,
+                "Renter Unrecoverable": [300.0] * 12,
+            }
+        )
         m = extract_terminal_metrics(df, close_cash=50_000, monthly_payment=2500, win_pct=65.0)
         assert m["buyer_nw_final"] == pytest.approx(12_000)
         assert m["renter_nw_final"] == pytest.approx(10_800)
@@ -1040,6 +1042,7 @@ class TestBcFthbExemption:
     def test_below_500k_fully_exempt(self) -> None:
         ex = bc_fthb_exemption_amount(400_000.0, dt.date(2025, 1, 1))
         from rbv.core.taxes import calc_ptt_bc
+
         assert ex == pytest.approx(calc_ptt_bc(400_000.0))
 
     def test_above_phaseout_post2024_zero(self) -> None:
@@ -1206,9 +1209,11 @@ from rbv.core.equity_monitor import detect_negative_equity, format_underwater_wa
 class TestEquityMonitorLine71:
     def test_no_month_column_uses_index(self) -> None:
         """Line 71 branch: df has no 'Month' column → use index + 1."""
-        df = pd.DataFrame({
-            "Buyer Home Equity": [-50_000.0, -30_000.0, 10_000.0],
-        })
+        df = pd.DataFrame(
+            {
+                "Buyer Home Equity": [-50_000.0, -30_000.0, 10_000.0],
+            }
+        )
         result = detect_negative_equity(df)
         assert result["has_negative_equity"] is True
         assert result["first_underwater_month"] == 1  # index 0 + 1
@@ -1338,6 +1343,7 @@ class TestNormalizeMonthLikeSeries:
         ser = normalize_month_like_series(df, "Month")
         assert list(ser) == pytest.approx([1.0, 2.0, 3.0])
 
+
 # ---------------------------------------------------------------------------
 # Targeted exception-branch coverage supplement
 # ---------------------------------------------------------------------------
@@ -1346,6 +1352,7 @@ import numpy as np
 
 class _FloatRaiser:
     """Custom object whose __float__ raises — triggers except Exception branches."""
+
     def __float__(self) -> float:
         raise TypeError("intentionally not convertible to float")
 
@@ -1356,33 +1363,39 @@ class TestExceptionBranchCoverage:
     # --- hbp_max_withdrawal: pre-1992 fallback (line 51) ---
     def test_hbp_max_withdrawal_pre_1992_fallback(self) -> None:
         from rbv.core.government_programs import hbp_max_withdrawal
+
         limit = hbp_max_withdrawal(dt.date(1990, 1, 1))
         assert limit == pytest.approx(35_000.0)
 
     # --- fhsa_balance: exception branches for bad inputs ---
     def test_fhsa_balance_bad_contribution_type(self) -> None:
         from rbv.core.government_programs import fhsa_balance
+
         bal, cum = fhsa_balance(_FloatRaiser(), 5, 5.0)  # type: ignore[arg-type]
         assert bal == pytest.approx(0.0)
 
     def test_fhsa_balance_bad_years_type(self) -> None:
         from rbv.core.government_programs import fhsa_balance
+
         bal, cum = fhsa_balance(8_000.0, _FloatRaiser(), 5.0)  # type: ignore[arg-type]
         assert bal == pytest.approx(0.0)
 
     def test_fhsa_balance_bad_return_type(self) -> None:
         from rbv.core.government_programs import fhsa_balance
+
         bal, cum = fhsa_balance(8_000.0, 5, _FloatRaiser())  # type: ignore[arg-type]
         assert isinstance(bal, float)
 
     # --- fhsa_tax_savings: exception branches ---
     def test_fhsa_tax_savings_bad_contribution(self) -> None:
         from rbv.core.government_programs import fhsa_tax_savings
+
         result = fhsa_tax_savings(_FloatRaiser(), 33.0)  # type: ignore[arg-type]
         assert result == pytest.approx(0.0)
 
     def test_fhsa_tax_savings_bad_rate(self) -> None:
         from rbv.core.government_programs import fhsa_tax_savings
+
         result = fhsa_tax_savings(40_000.0, _FloatRaiser())  # type: ignore[arg-type]
         assert result == pytest.approx(0.0)
 
@@ -1453,18 +1466,21 @@ class TestExceptionBranchCoverage:
     # --- policy_canada.py: min_down_payment bad price (49-50) ---
     def test_min_down_payment_bad_price(self) -> None:
         from rbv.core.policy_canada import min_down_payment_canada
+
         result = min_down_payment_canada(_FloatRaiser(), dt.date(2025, 1, 1))  # type: ignore[arg-type]
         assert result == pytest.approx(0.0)
 
     # --- policy_canada.py: cmhc except branch (144-145) ---
     def test_cmhc_premium_rate_bad_ltv_type(self) -> None:
         from rbv.core.policy_canada import cmhc_premium_rate_from_ltv
+
         result = cmhc_premium_rate_from_ltv(_FloatRaiser())  # type: ignore[arg-type]
         assert result == pytest.approx(0.0)
 
     # --- taxes.py: _safe_float except branch (54-55) ---
     def test_safe_float_bad_type(self) -> None:
         from rbv.core.taxes import _safe_float
+
         result = _safe_float(_FloatRaiser(), default=99.0)  # type: ignore[arg-type]
         assert result == pytest.approx(99.0)
 
