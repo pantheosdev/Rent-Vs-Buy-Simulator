@@ -62,8 +62,8 @@ make preflight
 
 ```bash
 ruff check .
-ruff format .
-python -m mypy rbv/core/ --ignore-missing-imports
+ruff format --check .
+mypy rbv
 ```
 
 ## Docker
@@ -85,7 +85,7 @@ docker-compose up
   python -m pytest tests/
   ruff check .
   ```
-- If touching the UI, run `make vr-smoke` and include before/after screenshots.
+- If touching the UI, run `make browser` and include before/after screenshots.
 - Do **NOT** modify `app.py` unless specifically approved — it's the 342KB monolith being carefully decomposed.
 
 ## Project Structure
@@ -99,7 +99,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full layout. Key dire
 | `rbv/ui/` | Theme, charts, costs tab helpers |
 | `rbv/qa/` | QA test modules |
 | `tests/` | pytest wrappers |
-| `tools/visual_regression/` | Playwright snapshot harness |
+| `tools/browser_check.py` | Opens the app in a real browser |
 | `scripts/` | Preflight, release builder |
 | `docs/` | Architecture, methodology, assumptions |
 

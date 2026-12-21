@@ -140,10 +140,7 @@ def hbp_repayment_monthly_schedule(
     grace_months = max(0, int(grace_years)) * 12
     repay_end = grace_months + HBP_REPAYMENT_YEARS * 12
 
-    return [
-        monthly if (grace_months <= m < repay_end) else 0.0
-        for m in range(n)
-    ]
+    return [monthly if (grace_months <= m < repay_end) else 0.0 for m in range(n)]
 
 
 # ---------------------------------------------------------------------------

@@ -34,20 +34,20 @@ _DEFAULT_CFG: dict = {
     "down": 160000.0,
     "rent": 3000.0,
     # Mortgage
-    "rate": 5.0,           # annual nominal rate, percent
-    "nm": 300,             # amortization in months (25 yr default)
+    "rate": 5.0,  # annual nominal rate, percent
+    "nm": 300,  # amortization in months (25 yr default)
     "canadian_compounding": True,
     # Ongoing ownership costs (fractions of home price per year, unless noted)
-    "sell_cost": 0.05,     # 5% selling costs
-    "p_tax_rate": 0.01,    # 1% property tax
-    "maint_rate": 0.01,    # 1% maintenance
+    "sell_cost": 0.05,  # 5% selling costs
+    "p_tax_rate": 0.01,  # 1% property tax
+    "maint_rate": 0.01,  # 1% maintenance
     "repair_rate": 0.005,  # 0.5% repairs
-    "condo": 0.0,          # monthly condo fee ($)
+    "condo": 0.0,  # monthly condo fee ($)
     # Insurance & utilities (monthly $)
-    "h_ins": 120.0,        # home insurance
-    "r_ins": 35.0,         # renter insurance
-    "o_util": 0.0,         # owner utilities above renter baseline
-    "r_util": 0.0,         # renter utilities
+    "h_ins": 120.0,  # home insurance
+    "r_ins": 35.0,  # renter insurance
+    "o_util": 0.0,  # owner utilities above renter baseline
+    "r_util": 0.0,  # renter utilities
     # Inflation (decimal, e.g. 0.02 = 2%)
     "general_inf": 0.02,
     "rent_inf": 0.02,
@@ -64,7 +64,6 @@ _DEFAULT_CFG: dict = {
     # Moving costs
     "moving_cost": 2000.0,
     "moving_freq": 5.0,
-
     # Purchase / closing cost knobs (used by CLI derivations; UI already computes close/mort/pst)
     "first_time": True,
     "toronto": False,
@@ -135,18 +134,21 @@ def main(argv: list[str] | None = None) -> int:
         description="Rent vs Buy Simulator — headless/CLI mode.",
     )
     parser.add_argument(
-        "--config", "-c",
+        "--config",
+        "-c",
         metavar="FILE",
         help="Path to a JSON scenario file. Use --example to generate a template.",
     )
     parser.add_argument(
-        "--output", "-o",
+        "--output",
+        "-o",
         metavar="FILE",
         default="-",
         help="Output CSV file path. Use '-' (default) to print to stdout.",
     )
     parser.add_argument(
-        "--set", "-s",
+        "--set",
+        "-s",
         dest="overrides",
         metavar="key=value",
         action="append",

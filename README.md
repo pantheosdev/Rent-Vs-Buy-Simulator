@@ -1,5 +1,5 @@
 [![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-rent--vs--buy--canada.streamlit.app-14D8FF?style=for-the-badge)](https://rent-vs-buy-canada.streamlit.app/)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 # Rent vs Buy Simulator (Canada-focused)
@@ -23,7 +23,7 @@ The **Taxes & Cash-out** panel includes an **Expert mode** switch. When off (def
 
 ## Quick start
 ### 1) Install
-- Python **3.10+** recommended
+- Python **3.11 or newer**
 
 ```bash
 pip install -r requirements.txt
@@ -54,67 +54,35 @@ docker-compose up
 
 Then open http://localhost:8501.
 
-## QA
-Run the full QA suite:
+## Checks
+Install the tools once, then run everything CI runs:
 ```bash
-python run_all_qa.py
+pip install -r requirements.lock -r requirements-dev.txt
+make check
 ```
 
-## Preflight (recommended before pushing)
-Runs repo sanity checks + QA (and optionally visual smoke snapshots).
-
+Open the app in a real browser, at computer and phone size, and fail if no answer appears:
 ```bash
-python scripts/preflight.py
-# or
-make preflight-fast
-```
-
-To also run Playwright smoke snapshots:
-```bash
-python scripts/preflight.py --run-vr-smoke
-# or
-make preflight
-```
-
-## Visual regression snapshots (UI)
-This repo includes a lightweight Playwright harness to prevent "fixed → regressed" UI loops.
-
-Install dev deps:
-```bash
-pip install -r requirements-dev.txt
 python -m playwright install --with-deps chromium
+make browser
 ```
 
-Update baselines (writes into `tools/visual_regression/baseline/`):
-```bash
-python tools/visual_regression/vr_playwright.py --update-baseline
-```
-
-Compare against baselines:
-```bash
-python tools/visual_regression/vr_playwright.py
-```
-
-Smoke snapshots only (no baseline compare):
-```bash
-python tools/visual_regression/vr_playwright.py --smoke
-```
+`requirements.txt` is what Streamlit Cloud installs. After editing it, run `make lock`.
 
 ## Release process
-See `docs/RELEASE_CHECKLIST.md` for the full checklist (preflight, baselines, tagging, and GitHub release automation).
+See `docs/RELEASE_CHECKLIST.md` for the full checklist (checks, tagging, and GitHub release automation).
 
 ## Project layout
 - `app.py`: Streamlit UI orchestrator
 - `rbv/`: modular core (engine, UI theme, helpers)
 - `rbv/qa/` + `run_all_qa.py`: QA gates
-- `tools/visual_regression/`: Playwright snapshot harness
+- `tools/browser_check.py`: opens the app in a real browser
 - `scripts/preflight.py`: repo sanity + QA checks before pushing
 
 
 ## Screenshots
 
-> **Note:** Screenshots are captured from the live app. To update, run the Playwright snapshot harness:
-> `python tools/visual_regression/vr_playwright.py --smoke`
+> **Note:** Screenshots are captured from the live app. To update, run `make browser` and look in `tools/browser_output/`.
 
 ### Main Interface
 The dark fintech-themed interface with all core inputs visible:

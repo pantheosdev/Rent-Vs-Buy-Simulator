@@ -21,8 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXCLUDE_PREFIXES = (
     ".git/",
     "dist/",
-    "tools/visual_regression/output/",
-    "tools/visual_regression/diffs/",
+    "tools/browser_output/",
     "rbv/qa/_artifacts/",
     ".venv/",
     "venv/",

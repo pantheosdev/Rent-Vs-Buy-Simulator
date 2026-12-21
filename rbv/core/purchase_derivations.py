@@ -91,7 +91,7 @@ def _mortgage_payment(principal: float, mr: float, n_months: int) -> float:
     if base <= 0.0:
         base = 1e-12
     pow_ = base ** float(n)
-    return p * (r * pow_) / (pow_ - 1.0)
+    return float(p * (r * pow_) / (pow_ - 1.0))
 
 
 @dataclass(frozen=True)

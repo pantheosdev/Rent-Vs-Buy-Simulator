@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """QA tests for rbv.core.validation clamping helpers."""
+
 from __future__ import annotations
 
 import sys

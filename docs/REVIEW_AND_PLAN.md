@@ -222,7 +222,7 @@ def reference(c, ret=0.07, growth=0.035):
     i = (1 + c["rate"] / 200) ** (1 / 6) - 1
     loan, home, rent = c["mort"], c["price"], c["rent"]
     pay = loan * i / (1 - (1 + i) ** -c["nm"])
-    renter, buyer = c["down"] + c["close"], 0.0   # same starting cash; buyer has spent it
+    renter, buyer = c["down"] + c["close"], 0.0  # same starting cash; buyer has spent it
     assessed = c["price"]
     ins, util, r_ins, r_util, fees = c["h_ins"], c["o_util"], c["r_ins"], c["r_util"], c["condo"]
     infl = monthly(c["general_inf"])
@@ -236,7 +236,9 @@ def reference(c, ret=0.07, growth=0.035):
         renting = rent + r_ins + r_util + move
         renter += max(0, own - renting)
         buyer += max(0, renting - own)
-        renter *= 1 + monthly(ret); buyer *= 1 + monthly(ret); home *= 1 + monthly(growth)
+        renter *= 1 + monthly(ret)
+        buyer *= 1 + monthly(ret)
+        home *= 1 + monthly(growth)
         loan = max(0, loan - (pay - loan * i)) if loan > 0 else 0
         ins, util, r_ins, r_util = (x * (1 + infl) for x in (ins, util, r_ins, r_util))
         fees *= 1 + monthly(c["condo_inf"])

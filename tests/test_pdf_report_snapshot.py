@@ -1,4 +1,4 @@
-﻿import re
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -35,6 +35,7 @@ def test_build_pdf_report_html_snapshot(monkeypatch):
     # monkeypatch module import path used inside build_pdf_report
     import sys
     import types
+
     monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=_FakeHTML, CSS=_FakeCSS))
 
     df = pd.DataFrame(
@@ -70,4 +71,3 @@ def test_build_pdf_report_html_snapshot(monkeypatch):
     snap_path = Path("tests/snapshots/pdf_report_html_snapshot.txt")
     expected = snap_path.read_text(encoding='utf-8').strip()
     assert html == expected
-

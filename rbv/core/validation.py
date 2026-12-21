@@ -68,8 +68,6 @@ def _coerce_date(value) -> _dt.date:
     return _dt.date.today()
 
 
-
-
 def _as_bool(value: object) -> bool:
     """Parse booleans from config-like values, including common string forms."""
     if isinstance(value, bool):

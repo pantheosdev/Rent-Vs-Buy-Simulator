@@ -65,13 +65,13 @@ def _as_bool(x) -> bool:
         return False
     return bool(x)
 
+
 def _cfg_bool(cfg: dict, *keys: str, default=False) -> bool:
     """Return the first non-None config key parsed as bool, else default."""
     for k in keys:
         if k in cfg and cfg.get(k) is not None:
             return _as_bool(cfg.get(k))
     return _as_bool(default)
-
 
 
 def _cfg_asof_date(cfg, default_today: bool = True):
@@ -610,17 +610,7 @@ def _run_monte_carlo_vectorized(
         b_out = b_pmt0 + m_tax + m_maint + m_repair + condo_paid + h_ins_paid + o_util_paid + m_special + _hbp_repay_det
         # IRD is a sale cost; tracked in b_op but not in monthly cash flows.
         _ird_det = float(prepayment_penalty_amount) if (float(prepayment_penalty_amount) > 0 and m == months) else 0.0
-        b_op = (
-            float(inte)
-            + m_tax
-            + m_maint
-            + m_repair
-            + condo_paid
-            + h_ins_paid
-            + o_util_paid
-            + m_special
-            + _ird_det
-        )
+        b_op = float(inte) + m_tax + m_maint + m_repair + condo_paid + h_ins_paid + o_util_paid + m_special + _ird_det
 
         # Renter outflows (deterministic)
         rent_paid = float(c_rent)
@@ -783,7 +773,9 @@ def _run_monte_carlo_vectorized(
         # Buyer net worth should reflect closing costs paid at purchase.
         # IRD penalty is deducted from equity at the terminal month (sale cost).
         _ird_det_deduct = _ird_det if m == months else 0.0
-        b_val = (c_home - float(c_mort)) + b_nw - buyer_close_charge - exit_cost - float(exit_legal_fee) - _ird_det_deduct
+        b_val = (
+            (c_home - float(c_mort)) + b_nw - buyer_close_charge - exit_cost - float(exit_legal_fee) - _ird_det_deduct
+        )
         b_unrec = cum_b_op + float(close) + exit_cost + float(exit_legal_fee)
 
         # Store paths (full output mode only)
@@ -2066,9 +2058,7 @@ def run_heatmap_mc_batch(
             )
 
             # HBP repayment (monthly obligation within repayment window)
-            _hbp_repay = (
-                _prog.hbp_monthly_repayment if (_prog.hbp_start_month <= m <= _prog.hbp_end_month) else 0.0
-            )
+            _hbp_repay = _prog.hbp_monthly_repayment if (_prog.hbp_start_month <= m <= _prog.hbp_end_month) else 0.0
             _ird_cost = _prog.ird_penalty if m == months else 0.0
 
             # Buyer outflows (arrays per sim×cell)
@@ -2580,7 +2570,9 @@ def run_simulation_core(
     else:
         rent_control_frequency_years = 1
 
-    use_vol = _cfg_bool(cfg, "use_volatility", default=False) if force_use_volatility is None else bool(force_use_volatility)
+    use_vol = (
+        _cfg_bool(cfg, "use_volatility", default=False) if force_use_volatility is None else bool(force_use_volatility)
+    )
     num_sims = int(num_sims_override) if num_sims_override is not None else int(_i(cfg.get("num_sims", 0), 0))
     is_mc = use_vol and (not force_deterministic) and (num_sims > 1)
 

@@ -14,7 +14,6 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
-import streamlit.components.v1 as components
 
 # Ensure the local package (rbv/) is importable when running via an absolute path
 sys.path.insert(0, os.path.dirname(__file__))
@@ -132,6 +131,8 @@ except Exception:
 
     def build_city_preset_change_summary(changes, *, max_items: int = 8):
         return []
+
+
 from rbv.core.scenario_snapshots import (
     build_scenario_config,
     build_scenario_snapshot,
@@ -249,7 +250,11 @@ except ImportError:
             vb = b.get(k)
             if isinstance(va, (int, float)) and isinstance(vb, (int, float)):
                 try:
-                    if math.isfinite(float(va)) and math.isfinite(float(vb)) and abs(float(va) - float(vb)) <= float(atol):
+                    if (
+                        math.isfinite(float(va))
+                        and math.isfinite(float(vb))
+                        and abs(float(va) - float(vb)) <= float(atol)
+                    ):
                         continue
                 except Exception:
                     pass
@@ -259,7 +264,9 @@ except ImportError:
 
     def compare_metric_rows_to_csv_text(rows):
         try:
-            return pd.DataFrame(list(rows or []), columns=["metric", "a", "b", "delta", "pct_delta"]).to_csv(index=False)
+            return pd.DataFrame(list(rows or []), columns=["metric", "a", "b", "delta", "pct_delta"]).to_csv(
+                index=False
+            )
         except Exception:
             return "metric,a,b,delta,pct_delta\n"
 
@@ -269,7 +276,9 @@ except ImportError:
         except Exception:
             return "key,a,b\n"
 
-    def build_compare_export_payload(*, payload_a=None, payload_b=None, metric_rows=None, state_diff_rows=None, meta=None):
+    def build_compare_export_payload(
+        *, payload_a=None, payload_b=None, metric_rows=None, state_diff_rows=None, meta=None
+    ):
         canonicalize = getattr(_rbv_snap_mod, "canonicalize_jsonish", lambda x: x)
         return {
             "schema": "rbv.compare_export.v1",
@@ -278,6 +287,8 @@ except ImportError:
             "metrics": [canonicalize(r) for r in (metric_rows or [])],
             "state_diffs": [canonicalize(r) for r in (state_diff_rows or [])],
         }
+
+
 # --- Cross-session caching for simulation runs ---
 # Streamlit reruns the script on every interaction; Monte Carlo runs can be expensive.
 # st.session_state caches are per-user; st.cache_data provides shared caching across sessions.
@@ -312,19 +323,22 @@ def _rbv_cached_run_simulation_core(
     )
 
 
-
 # --- UI helpers (Sprint 2/3: sidebar + tables + charts polish) ---
 # sidebar_hint and sidebar_pills are imported from rbv.ui.sidebar_inputs (Phase 4.1).
+
 
 def _rbv_rgba(hex_color: str, alpha: float) -> str:
     'Convert #RRGGBB to rgba(r,g,b,a) string.'
     h = (hex_color or '').lstrip('#')
     if len(h) != 6:
         return f'rgba(255,255,255,{alpha})'
-    r = int(h[0:2], 16); g = int(h[2:4], 16); b = int(h[4:6], 16)
+    r = int(h[0:2], 16)
+    g = int(h[2:4], 16)
+    b = int(h[4:6], 16)
     a = float(alpha)
     a = 0.0 if a < 0 else (1.0 if a > 1 else a)
     return f'rgba({r},{g},{b},{a:.3f})'
+
 
 def _rbv_install_plotly_template() -> None:
     'Install a minimal dark-fintech Plotly template used across all charts.'
@@ -334,7 +348,7 @@ def _rbv_install_plotly_template() -> None:
                 font=dict(
                     family='Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif',
                     size=12,
-                    color='rgba(241,241,243,0.92)'
+                    color='rgba(241,241,243,0.92)',
                 ),
                 paper_bgcolor='rgba(0,0,0,0)',
                 plot_bgcolor='rgba(0,0,0,0)',
@@ -342,29 +356,31 @@ def _rbv_install_plotly_template() -> None:
                 margin=dict(l=10, r=10, t=34, b=8),
                 legend=dict(
                     orientation='h',
-                    y=1.02, yanchor='bottom',
-                    x=0.0, xanchor='left',
+                    y=1.02,
+                    yanchor='bottom',
+                    x=0.0,
+                    xanchor='left',
                     bgcolor='rgba(0,0,0,0)',
                     borderwidth=0,
-                    font=dict(size=11, color='rgba(241,241,243,0.86)')
+                    font=dict(size=11, color='rgba(241,241,243,0.86)'),
                 ),
                 title=dict(x=0.0, xanchor='left', font=dict(size=14, color='rgba(241,241,243,0.96)')),
-                hoverlabel=dict(
-                    bgcolor='#141417',
-                    bordercolor='rgba(255,255,255,0.12)',
-                    font=dict(color='#E6EDF7')
-                ),
+                hoverlabel=dict(bgcolor='#141417', bordercolor='rgba(255,255,255,0.12)', font=dict(color='#E6EDF7')),
                 xaxis=dict(
-                    showgrid=True, gridcolor='rgba(255,255,255,0.08)',
-                    zeroline=True, zerolinecolor='rgba(255,255,255,0.12)',
+                    showgrid=True,
+                    gridcolor='rgba(255,255,255,0.08)',
+                    zeroline=True,
+                    zerolinecolor='rgba(255,255,255,0.12)',
                     tickfont=dict(size=11, color='rgba(241,241,243,0.82)'),
-                    titlefont=dict(size=12, color='rgba(241,241,243,0.88)')
+                    titlefont=dict(size=12, color='rgba(241,241,243,0.88)'),
                 ),
                 yaxis=dict(
-                    showgrid=True, gridcolor='rgba(255,255,255,0.08)',
-                    zeroline=True, zerolinecolor='rgba(255,255,255,0.12)',
+                    showgrid=True,
+                    gridcolor='rgba(255,255,255,0.08)',
+                    zeroline=True,
+                    zerolinecolor='rgba(255,255,255,0.12)',
                     tickfont=dict(size=11, color='rgba(241,241,243,0.82)'),
-                    titlefont=dict(size=12, color='rgba(241,241,243,0.88)')
+                    titlefont=dict(size=12, color='rgba(241,241,243,0.88)'),
                 ),
             )
         )
@@ -372,6 +388,7 @@ def _rbv_install_plotly_template() -> None:
         pio.templates.default = 'rbv_dark_fintech'
     except Exception:
         pass
+
 
 def _rbv_apply_plotly_theme(fig: go.Figure, *, height: int | None = None) -> go.Figure:
     'Final, lightweight normalization pass on any figure.'
@@ -381,11 +398,14 @@ def _rbv_apply_plotly_theme(fig: go.Figure, *, height: int | None = None) -> go.
         fig.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
         m = fig.layout.margin
         if m is not None and (getattr(m, 'l', None) == 0 and getattr(m, 'r', None) == 0):
-            fig.update_layout(margin=dict(
-                l=10, r=10,
-                t=max(28, int(getattr(m, 't', 0) or 0)),
-                b=max(8, int(getattr(m, 'b', 0) or 0)),
-            ))
+            fig.update_layout(
+                margin=dict(
+                    l=10,
+                    r=10,
+                    t=max(28, int(getattr(m, 't', 0) or 0)),
+                    b=max(8, int(getattr(m, 'b', 0) or 0)),
+                )
+            )
         if fig.layout.hovermode is None:
             fig.update_layout(hovermode='x unified')
         # Global hover polish: keep hover labels but remove vertical/horizontal spike cursor lines.
@@ -410,6 +430,7 @@ _RBV_DEFAULT_KW = {
     "time_input": "value",
 }
 
+
 def _rbv_patch_widget(fn, default_kw=None):
     @functools.wraps(fn)
     def _wrapped(*args, **kwargs):
@@ -423,7 +444,9 @@ def _rbv_patch_widget(fn, default_kw=None):
             kwargs.pop(default_kw, None)
 
         return fn(*args, **kwargs)
+
     return _wrapped
+
 
 _RBV_WIDGET_FNS = [
     "number_input",
@@ -459,6 +482,7 @@ except Exception:
     # Worst-case: native help icons may reappear until the patch is updated.
     pass
 
+
 # --- Per-session caches (avoid NameError and avoid cross-user leakage) ---
 # Keep caches in st.session_state so each Streamlit session/user has isolated cache dictionaries.
 def _rbv_get_session_cache(name: str) -> dict:
@@ -466,8 +490,10 @@ def _rbv_get_session_cache(name: str) -> dict:
         st.session_state[name] = {}
     return st.session_state[name]
 
+
 _eval_cache = _rbv_get_session_cache("_eval_cache")
 _eval_mc_cache = _rbv_get_session_cache("_eval_mc_cache")
+
 
 # Keep evaluation caches bounded (prevents slowdowns / memory bloat on long sessions)
 def _rbv_cache_soft_cap(cache: dict, max_items: int = 5000):
@@ -502,11 +528,13 @@ if "_rbv_cancel_freeze" not in st.session_state:
 if "_rbv_heatmap_autorun" not in st.session_state:
     st.session_state["_rbv_heatmap_autorun"] = True
 
+
 def _rbv_request_cancel():
     try:
         st.session_state["_rbv_cancel_requested"] = True
     except Exception:
         pass
+
 
 # If a cancel was requested, acknowledge it once on the next rerun.
 try:
@@ -528,7 +556,6 @@ except Exception:
     pass
 
 
-
 # --- Phase 3C: Diagnostics harness ---
 # We accumulate non-fatal checks across the app (main run, heatmap, solvers) and surface them
 # in a collapsed "Simulation Diagnostics" expander.
@@ -541,11 +568,13 @@ def _rbv_diag_add(level: str, title: str, detail: str = ""):
         arr = st.session_state.get("_rbv_diag", None)
         if not isinstance(arr, list):
             arr = []
-        arr.append({
-            "level": str(level or "INFO").upper(),
-            "title": str(title or ""),
-            "detail": str(detail or ""),
-        })
+        arr.append(
+            {
+                "level": str(level or "INFO").upper(),
+                "title": str(title or ""),
+                "detail": str(detail or ""),
+            }
+        )
         st.session_state["_rbv_diag"] = arr
     except Exception:
         pass
@@ -556,6 +585,7 @@ def _rbv_diag_isfinite(x) -> bool:
         return bool(np.isfinite(float(x)))
     except Exception:
         return False
+
 
 # --- Custom sidebar label + tooltip (avoids Streamlit/BaseWeb help tooltips entirely) ---
 def sidebar_label(label: str, tooltip: str | None = None):
@@ -576,10 +606,7 @@ def rbv_help_html(tooltip: str, small: bool = False) -> str:
     safe_tip = html.escape(str(tooltip)).replace("\n", "<br>")
     cls = "rbv-help-icon rbv-sm" if small else "rbv-help-icon"
     bubble_cls = "rbv-help-bubble rbv-sm-bubble" if small else "rbv-help-bubble"
-    return (
-        f'<span class="rbv-help"><span class="{cls}">i</span>'
-        f'<span class="{bubble_cls}">{safe_tip}</span></span>'
-    )
+    return f'<span class="rbv-help"><span class="{cls}">i</span><span class="{bubble_cls}">{safe_tip}</span></span>'
 
 
 # --- Main-content label row + widget wrappers (custom dark tooltips; preserve keys) ---
@@ -639,6 +666,7 @@ def rbv_text_input(label: str, *, tooltip: str | None = None, **kwargs):
     kwargs = _rbv_pop_help(kwargs)
     rbv_label_row(label, tooltip)
     return st.text_input(label, label_visibility="collapsed", **kwargs)
+
 
 # --- Sidebar tooltip text (shown via custom hover icon) ---
 # RBV_SIDEBAR_TOOLTIPS is imported from rbv.ui.sidebar_inputs (Phase 4.1).
@@ -701,10 +729,9 @@ try:
     _rbv_diag_reset()
 except Exception:
     pass
-try:
-    # Keep the global progress overlay centered within the MAIN content area (not the full viewport).
-    components.html(
-        """<script>
+# Keep the global progress overlay centered within the MAIN content area (not the full viewport).
+st.iframe(
+    """<script>
 (function(){
   const doc = window.parent && window.parent.document ? window.parent.document : document;
   // Guard so this helper doesn't reinstall on Streamlit reruns.
@@ -922,17 +949,14 @@ try:
   } catch(e) {}
 })();
 </script>""",
-        height=0,
-    )
-except Exception:
-    pass
+    height=1,
+)
 
 # Streamlit/BaseWeb selectboxes can remain open when users click the chevron again.
 # Add a safe DOM-level helper so clicking the right-edge toggle area on an open select
 # dispatches Escape and closes the menu without forcing a selection.
-try:
-    components.html(
-        """<script>
+st.iframe(
+    """<script>
 (function(){
   const doc = (window.parent && window.parent.document) ? window.parent.document : document;
   if (!doc || doc.__rbvSelectArrowCloseInstalled) return;
@@ -963,10 +987,8 @@ try:
   }, true);
 })();
 </script>""",
-        height=0,
-    )
-except Exception:
-    pass
+    height=1,
+)
 
 
 # --- 2. PRESETS & SESSION STATE ---
@@ -980,7 +1002,6 @@ for key, val in defaults.items():
         st.session_state[key] = val
 
 
-
 # --- Phase 4/Release: Scenario save/load + exports + friendly validation ---
 def _rbv_version_line() -> str:
     try:
@@ -991,6 +1012,7 @@ def _rbv_version_line() -> str:
         return _ln or "rbv"
     except Exception:
         return "rbv"
+
 
 def _rbv_basic_validation_errors() -> list:
     errs = []
@@ -1011,6 +1033,7 @@ def _rbv_basic_validation_errors() -> list:
     # Canada-specific minimum down-payment rule (tiered; depends on insured cap).
     try:
         import datetime as _dt
+
         _asof = st.session_state.get("tax_rules_asof", _dt.date.today())
         if isinstance(_asof, str):
             _asof = _dt.date.fromisoformat(str(_asof)[:10])
@@ -1021,7 +1044,9 @@ def _rbv_basic_validation_errors() -> list:
         _min_down = float(min_down_payment_canada(price, _asof))
         if price > 0 and (down + 1e-9) < _min_down:
             _pct = 100.0 * _min_down / float(price)
-            errs.append(f"Down payment is below the minimum for this price. Minimum is ${_min_down:,.0f} ({_pct:.1f}%).")
+            errs.append(
+                f"Down payment is below the minimum for this price. Minimum is ${_min_down:,.0f} ({_pct:.1f}%)."
+            )
     except Exception:
         pass
     if rent < 0:
@@ -1032,11 +1057,31 @@ def _rbv_basic_validation_errors() -> list:
         errs.append("Mortgage rate must be 0% or greater.")
     return errs
 
+
 def _rbv_scenario_allowed_keys() -> list:
     base = list(defaults.keys()) if isinstance(defaults, dict) else []
-    extra = ["public_mode", "mc_randomize", "public_seed_mode", "sim_mode", "num_sims", "hm_grid_size", "hm_mc_sims", "bias_mc_sims", "mc_seed", "invest_surplus_input", "budget_enabled", "crisis_enabled", "budget_allow_withdraw", "rate_mode", "rate_reset_years", "rate_reset_to", "rate_reset_step_pp"]
+    extra = [
+        "public_mode",
+        "mc_randomize",
+        "public_seed_mode",
+        "sim_mode",
+        "num_sims",
+        "hm_grid_size",
+        "hm_mc_sims",
+        "bias_mc_sims",
+        "mc_seed",
+        "invest_surplus_input",
+        "budget_enabled",
+        "crisis_enabled",
+        "budget_allow_withdraw",
+        "rate_mode",
+        "rate_reset_years",
+        "rate_reset_to",
+        "rate_reset_step_pp",
+    ]
     # Keep this conservative: only keys we explicitly support for public import/export.
     return list(dict.fromkeys(base + extra))
+
 
 def _rbv_capture_scenario_state() -> dict:
     state = {}
@@ -1045,6 +1090,7 @@ def _rbv_capture_scenario_state() -> dict:
             state[k] = st.session_state.get(k)
     return state
 
+
 def _rbv_make_scenario_config():
     return build_scenario_config(
         _rbv_capture_scenario_state(),
@@ -1052,7 +1098,9 @@ def _rbv_make_scenario_config():
     )
 
 
-def _rbv_make_scenario_payload(*, slot: str = "active", label: str | None = None, extra_meta: dict | None = None) -> dict:
+def _rbv_make_scenario_payload(
+    *, slot: str = "active", label: str | None = None, extra_meta: dict | None = None
+) -> dict:
     state = _rbv_capture_scenario_state()
 
     meta = dict(extra_meta or {})
@@ -1108,11 +1156,37 @@ def _rbv_apply_scenario_state(state: dict) -> None:
         if k not in allowed:
             continue
         try:
-            if k in ("years", "num_sims", "hm_grid_size", "hm_mc_sims", "bias_mc_sims", "special_assessment_year", "special_assessment_month_in_year"):
+            if k in (
+                "years",
+                "num_sims",
+                "hm_grid_size",
+                "hm_mc_sims",
+                "bias_mc_sims",
+                "special_assessment_year",
+                "special_assessment_month_in_year",
+            ):
                 st.session_state[k] = int(v)
-            elif k in ("canadian_compounding", "assume_sale_end", "is_principal_residence", "show_liquidation_view", "use_volatility", "public_mode", "mc_randomize", "reg_shelter_enabled", "expert_mode"):
+            elif k in (
+                "canadian_compounding",
+                "assume_sale_end",
+                "is_principal_residence",
+                "show_liquidation_view",
+                "use_volatility",
+                "public_mode",
+                "mc_randomize",
+                "reg_shelter_enabled",
+                "expert_mode",
+            ):
                 st.session_state[k] = bool(v)
-            elif k in ("scenario_select", "investment_tax_mode", "condo_inf_mode", "mc_seed", "sim_mode", "public_seed_mode", "cg_inclusion_policy"):
+            elif k in (
+                "scenario_select",
+                "investment_tax_mode",
+                "condo_inf_mode",
+                "mc_seed",
+                "sim_mode",
+                "public_seed_mode",
+                "cg_inclusion_policy",
+            ):
                 st.session_state[k] = "" if v is None else str(v)
             else:
                 # numeric defaults
@@ -1189,8 +1263,12 @@ def _rbv_compare_slot_summary(slot: str) -> str:
         return f"{_slot}: empty"
     _h = str(_payload.get("scenario_hash") or scenario_hash_from_state(_payload.get("state") or {}))[:12]
     _meta = _payload.get("meta") if isinstance(_payload.get("meta"), dict) else {}
-    _province = _meta.get("province") or ((_payload.get("state") or {}).get("province") if isinstance(_payload.get("state"), dict) else None)
-    _preset = _meta.get("scenario_select") or ((_payload.get("state") or {}).get("scenario_select") if isinstance(_payload.get("state"), dict) else None)
+    _province = _meta.get("province") or (
+        (_payload.get("state") or {}).get("province") if isinstance(_payload.get("state"), dict) else None
+    )
+    _preset = _meta.get("scenario_select") or (
+        (_payload.get("state") or {}).get("scenario_select") if isinstance(_payload.get("state"), dict) else None
+    )
     _ts = str(_payload.get("exported_at") or "")[:19].replace("T", " ")
     _bits = [f"{_slot}", str(_preset or "Custom"), str(_province or "-")]
     if _ts:
@@ -1286,7 +1364,9 @@ def _rbv_compare_recompute_cfg_derived(cfg: dict) -> dict:
         loan_v = max(0.0, price_v - down_v)
         ltv_v = (loan_v / price_v) if price_v > 0 else 0.0
         insured_v = bool(ltv_v > 0.8)
-        dp_source_v = str(st.session_state.get("down_payment_source", out.get("down_payment_source", "Traditional")) or "Traditional")
+        dp_source_v = str(
+            st.session_state.get("down_payment_source", out.get("down_payment_source", "Traditional")) or "Traditional"
+        )
         cmhc_r_v = float(cmhc_premium_rate_from_ltv(float(ltv_v), dp_source_v)) if insured_v else 0.0
         prem_v = loan_v * cmhc_r_v
         pst_rate_v = float(mortgage_default_insurance_sales_tax_rate(province_v, asof_date_v))
@@ -1355,7 +1435,9 @@ def _rbv_compare_run_from_payload(payload: dict | None) -> dict | None:
         buyer_ret_pct = float(st.session_state.get("buyer_ret", 0.0) or 0.0)
         renter_ret_pct = float(st.session_state.get("renter_ret", 0.0) or 0.0)
         apprec_pct = float(st.session_state.get("apprec", 0.0) or 0.0)
-        invest_diff = bool(st.session_state.get("invest_surplus_input", True)) and (not bool(st.session_state.get("budget_enabled", False)))
+        invest_diff = bool(st.session_state.get("invest_surplus_input", True)) and (
+            not bool(st.session_state.get("budget_enabled", False))
+        )
         rent_closing = bool(st.session_state.get("renter_uses_closing_input", True))
         mkt_corr = float(st.session_state.get("market_corr_input", 0.0) or 0.0)
         extra_kwargs = _rbv_compare_extra_engine_kwargs_from_session()
@@ -1455,7 +1537,9 @@ def _rbv_render_compare_preview() -> None:
         cmp_b = _rbv_compare_run_from_payload(payload_b)
         if not isinstance(cmp_a, dict) or not isinstance(cmp_b, dict):
             st.session_state.pop("_rbv_compare_last_export", None)
-            st.warning("Unable to compute one or both compare snapshots. Re-save A/B from the current version and try again.")
+            st.warning(
+                "Unable to compute one or both compare snapshots. Re-save A/B from the current version and try again."
+            )
             return
 
         dfa = cmp_a.get("df")
@@ -1482,13 +1566,21 @@ def _rbv_render_compare_preview() -> None:
         with c2:
             st.metric("B final net advantage", _rbv_fmt_compare_metric(row_adv.get("b"), "Final Net Advantage"))
         with c3:
-            st.metric("Δ final net adv (B−A)", _rbv_fmt_compare_delta(row_adv.get("delta"), "Final Net Advantage", row_adv.get("pct_delta")))
+            st.metric(
+                "Δ final net adv (B−A)",
+                _rbv_fmt_compare_delta(row_adv.get("delta"), "Final Net Advantage", row_adv.get("pct_delta")),
+            )
         with c4:
             # Prefer win% delta if available; else fall back to monthly payment delta.
             if row_win and row_win.get("delta") is not None:
-                st.metric("Δ win % (B−A)", _rbv_fmt_compare_delta(row_win.get("delta"), "Win %", row_win.get("pct_delta")))
+                st.metric(
+                    "Δ win % (B−A)", _rbv_fmt_compare_delta(row_win.get("delta"), "Win %", row_win.get("pct_delta"))
+                )
             else:
-                st.metric("Δ monthly payment", _rbv_fmt_compare_delta(row_pmt.get("delta"), "Monthly Payment", row_pmt.get("pct_delta")))
+                st.metric(
+                    "Δ monthly payment",
+                    _rbv_fmt_compare_delta(row_pmt.get("delta"), "Monthly Payment", row_pmt.get("pct_delta")),
+                )
 
         # Compact secondary callouts.
         st.caption(
@@ -1506,10 +1598,42 @@ def _rbv_render_compare_preview() -> None:
             xa = pd.to_numeric(dfa.get("Month"), errors="coerce") / 12.0
             xb = pd.to_numeric(dfb.get("Month"), errors="coerce") / 12.0
             fig_cmp = go.Figure()
-            fig_cmp.add_trace(go.Scatter(x=xa, y=dfa.get("Buyer Net Worth"), name="Buyer A", mode='lines', line=dict(color=BUY_COLOR, width=2)))
-            fig_cmp.add_trace(go.Scatter(x=xa, y=dfa.get("Renter Net Worth"), name="Renter A", mode='lines', line=dict(color=RENT_COLOR, width=2)))
-            fig_cmp.add_trace(go.Scatter(x=xb, y=dfb.get("Buyer Net Worth"), name="Buyer B", mode='lines', line=dict(color=BUY_COLOR, width=2, dash='dash')))
-            fig_cmp.add_trace(go.Scatter(x=xb, y=dfb.get("Renter Net Worth"), name="Renter B", mode='lines', line=dict(color=RENT_COLOR, width=2, dash='dash')))
+            fig_cmp.add_trace(
+                go.Scatter(
+                    x=xa,
+                    y=dfa.get("Buyer Net Worth"),
+                    name="Buyer A",
+                    mode='lines',
+                    line=dict(color=BUY_COLOR, width=2),
+                )
+            )
+            fig_cmp.add_trace(
+                go.Scatter(
+                    x=xa,
+                    y=dfa.get("Renter Net Worth"),
+                    name="Renter A",
+                    mode='lines',
+                    line=dict(color=RENT_COLOR, width=2),
+                )
+            )
+            fig_cmp.add_trace(
+                go.Scatter(
+                    x=xb,
+                    y=dfb.get("Buyer Net Worth"),
+                    name="Buyer B",
+                    mode='lines',
+                    line=dict(color=BUY_COLOR, width=2, dash='dash'),
+                )
+            )
+            fig_cmp.add_trace(
+                go.Scatter(
+                    x=xb,
+                    y=dfb.get("Renter Net Worth"),
+                    name="Renter B",
+                    mode='lines',
+                    line=dict(color=RENT_COLOR, width=2, dash='dash'),
+                )
+            )
             fig_cmp.update_layout(
                 template=pio.templates.default,
                 paper_bgcolor='rgba(0,0,0,0)',
@@ -1518,10 +1642,15 @@ def _rbv_render_compare_preview() -> None:
                 height=360,
                 margin=dict(l=0, r=0, t=8, b=0),
                 legend=dict(orientation='h', y=1.10, x=0.5, xanchor='center'),
-                font=dict(family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", color="rgba(241,241,243,0.92)"),
+                font=dict(
+                    family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+                    color="rgba(241,241,243,0.92)",
+                ),
             )
             fig_cmp.update_xaxes(title_text="Years", gridcolor="rgba(255,255,255,0.12)")
-            fig_cmp.update_yaxes(title_text="Net worth", tickprefix="$", tickformat=",", gridcolor="rgba(255,255,255,0.12)")
+            fig_cmp.update_yaxes(
+                title_text="Net worth", tickprefix="$", tickformat=",", gridcolor="rgba(255,255,255,0.12)"
+            )
             st.plotly_chart(_rbv_apply_plotly_theme(fig_cmp, height=360), width="stretch")
             st.caption("Solid = A, dashed = B. Compare preview runs deterministically for speed/stability.")
         except Exception:
@@ -1546,7 +1675,9 @@ def _rbv_render_compare_preview() -> None:
                     d_txt = _rbv_fmt_compare_delta(d_val, metric, p_val)
                 tbl_rows.append({"Metric": metric, "A": a_txt, "B": b_txt, "Δ (B−A)": d_txt})
             if tbl_rows:
-                st.markdown(render_fin_table(pd.DataFrame(tbl_rows), table_key="compare_metrics_ab"), unsafe_allow_html=True)
+                st.markdown(
+                    render_fin_table(pd.DataFrame(tbl_rows), table_key="compare_metrics_ab"), unsafe_allow_html=True
+                )
         except Exception:
             pass
 
@@ -1557,15 +1688,21 @@ def _rbv_render_compare_preview() -> None:
             if diff_rows:
                 view_rows = []
                 for r in diff_rows[:30]:
-                    view_rows.append({
-                        "Input": str(r.get("key")),
-                        "A": str(r.get("a")),
-                        "B": str(r.get("b")),
-                    })
+                    view_rows.append(
+                        {
+                            "Input": str(r.get("key")),
+                            "A": str(r.get("a")),
+                            "B": str(r.get("b")),
+                        }
+                    )
                 st.caption(f"Changed inputs: {len(diff_rows)}" + (" (showing first 30)" if len(diff_rows) > 30 else ""))
-                st.markdown(render_fin_table(pd.DataFrame(view_rows), table_key="compare_state_diff_ab"), unsafe_allow_html=True)
+                st.markdown(
+                    render_fin_table(pd.DataFrame(view_rows), table_key="compare_state_diff_ab"), unsafe_allow_html=True
+                )
             else:
-                st.success("A and B snapshots are identical on all tracked scenario inputs (delta engine expects ~0 changes).")
+                st.success(
+                    "A and B snapshots are identical on all tracked scenario inputs (delta engine expects ~0 changes)."
+                )
         except Exception:
             pass
 
@@ -1590,7 +1727,6 @@ def _rbv_render_compare_preview() -> None:
             st.session_state.pop("_rbv_compare_last_export", None)
 
 
-
 # --- Shareable scenario URL (compact, bookmarkable) ---
 # Encodes the allowed scenario state into a URL-safe token stored in query param `s`.
 import base64
@@ -1602,6 +1738,7 @@ def _rbv_state_to_share_token(state: dict) -> str:
     comp = zlib.compress(raw, level=9)
     return base64.urlsafe_b64encode(comp).decode("ascii").rstrip("=")
 
+
 def _rbv_share_token_to_state(token: str) -> dict:
     t = (token or "").strip()
     if not t:
@@ -1612,6 +1749,7 @@ def _rbv_share_token_to_state(token: str) -> dict:
     obj = json.loads(raw.decode("utf-8"))
     return obj if isinstance(obj, dict) else {}
 
+
 def _rbv_get_query_params() -> dict:
     try:
         # Streamlit >= 1.31
@@ -1621,6 +1759,7 @@ def _rbv_get_query_params() -> dict:
             return st.experimental_get_query_params()
         except Exception:
             return {}
+
 
 def _rbv_set_query_params(**kwargs) -> None:
     try:
@@ -1634,6 +1773,7 @@ def _rbv_set_query_params(**kwargs) -> None:
             st.experimental_set_query_params(**{k: v for k, v in kwargs.items() if v is not None})
         except Exception:
             pass
+
 
 def _rbv_maybe_load_scenario_from_url() -> None:
     qp = _rbv_get_query_params() or {}
@@ -1650,9 +1790,14 @@ def _rbv_maybe_load_scenario_from_url() -> None:
         if state:
             _rbv_apply_scenario_state(state)
             st.session_state["_rbv_loaded_share_token"] = str(token)
-            st.session_state.setdefault("_rbv_diag", []).append({"kind": "info", "message": "Loaded scenario from share link."})
+            st.session_state.setdefault("_rbv_diag", []).append(
+                {"kind": "info", "message": "Loaded scenario from share link."}
+            )
     except Exception as e:
-        st.session_state.setdefault("_rbv_diag", []).append({"kind": "warn", "message": f"Failed to load scenario from URL: {e}"})
+        st.session_state.setdefault("_rbv_diag", []).append(
+            {"kind": "warn", "message": f"Failed to load scenario from URL: {e}"}
+        )
+
 
 def _rbv_build_results_bundle_bytes(df: pd.DataFrame, close_cash=None, m_pmt=None, win_pct=None) -> bytes:
     buf = io.BytesIO()
@@ -1684,7 +1829,14 @@ def _rbv_build_results_bundle_bytes(df: pd.DataFrame, close_cash=None, m_pmt=Non
             if isinstance(df, pd.DataFrame) and len(df) > 0:
                 last = df.iloc[-1].to_dict()
                 # keep a small set if present
-                for k in ["Buyer Net Worth", "Renter Net Worth", "Buyer_NW", "Renter_NW", "buyer_net_worth", "renter_net_worth"]:
+                for k in [
+                    "Buyer Net Worth",
+                    "Renter Net Worth",
+                    "Buyer_NW",
+                    "Renter_NW",
+                    "buyer_net_worth",
+                    "renter_net_worth",
+                ]:
                     if k in last:
                         summary[k] = last.get(k)
             z.writestr("core_summary.json", json.dumps(summary, indent=2, default=str))
@@ -1699,7 +1851,7 @@ def _rbv_build_results_bundle_bytes(df: pd.DataFrame, close_cash=None, m_pmt=Non
                 rentv = hm.get("rent")
                 if isinstance(app, (list, tuple, np.ndarray)) and isinstance(rentv, (list, tuple, np.ndarray)):
                     _dfZ = pd.DataFrame(Z, index=[float(x) for x in rentv], columns=[float(x) for x in app])
-                    z.writestr(f"heatmap_{str(hm.get('metric','metric')).replace(' ','_')}.csv", _dfZ.to_csv())
+                    z.writestr(f"heatmap_{str(hm.get('metric', 'metric')).replace(' ', '_')}.csv", _dfZ.to_csv())
         except Exception:
             pass
 
@@ -1800,7 +1952,15 @@ def _rbv_build_pdf_report_bytes(df: pd.DataFrame, close_cash=None, m_pmt=None, w
         ("Final renter unrecoverable costs", _rbv_pdf_money(last.get("Renter Unrecoverable"))),
     ]
 
-    table_cols = ["Year", "Home Value", "Mortgage Balance", "Buyer Net Worth", "Renter Net Worth", "Buyer Unrecoverable", "Renter Unrecoverable"]
+    table_cols = [
+        "Year",
+        "Home Value",
+        "Mortgage Balance",
+        "Buyer Net Worth",
+        "Renter Net Worth",
+        "Buyer Unrecoverable",
+        "Renter Unrecoverable",
+    ]
     available_cols = [c for c in table_cols if c in df.columns]
     timeseries_html = ""
     if available_cols:
@@ -1820,10 +1980,16 @@ def _rbv_build_pdf_report_bytes(df: pd.DataFrame, close_cash=None, m_pmt=None, w
                     cells.append(html.escape(str(val)))
             rows_html.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
         header = "".join(f"<th>{html.escape(str(c))}</th>" for c in available_cols)
-        timeseries_html = f"<table class='tight full'><thead><tr>{header}</tr></thead><tbody>{''.join(rows_html)}</tbody></table>"
+        timeseries_html = (
+            f"<table class='tight full'><thead><tr>{header}</tr></thead><tbody>{''.join(rows_html)}</tbody></table>"
+        )
 
-    summary_html = "".join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in summary_rows)
-    terminal_html = "".join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in terminal_rows)
+    summary_html = "".join(
+        f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in summary_rows
+    )
+    terminal_html = "".join(
+        f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in terminal_rows
+    )
 
     # Closing-cost breakdown (helps explain cash-to-close and province tax impact).
     close_rows = []
@@ -1861,7 +2027,9 @@ def _rbv_build_pdf_report_bytes(df: pd.DataFrame, close_cash=None, m_pmt=None, w
         )
     except Exception:
         pass
-    close_html = "".join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in close_rows)
+    close_html = "".join(
+        f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in close_rows
+    )
 
     # Assumptions/policy snapshot and compare-session summary (when present).
     assumptions_rows = [
@@ -1878,8 +2046,7 @@ def _rbv_build_pdf_report_bytes(df: pd.DataFrame, close_cash=None, m_pmt=None, w
         ("Crisis mode", "Enabled" if bool(state.get("crisis_enabled", False)) else "Disabled"),
     ]
     assumptions_html = "".join(
-        f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>"
-        for k, v in assumptions_rows
+        f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in assumptions_rows
     )
 
     compare_html = ""
@@ -1896,8 +2063,7 @@ def _rbv_build_pdf_report_bytes(df: pd.DataFrame, close_cash=None, m_pmt=None, w
                 ("Scenario B hash", _meta.get("b_hash", "")),
             ]
             compare_html = "".join(
-                f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>"
-                for k, v in _rows
+                f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in _rows
             )
     except Exception:
         compare_html = ""
@@ -1905,16 +2071,27 @@ def _rbv_build_pdf_report_bytes(df: pd.DataFrame, close_cash=None, m_pmt=None, w
     # Simple sanity indicators for readability.
     sanity_rows = []
     try:
-        sanity_rows.append(("Winner at horizon", "Buy" if buyer_nw > renter_nw else ("Rent" if renter_nw > buyer_nw else "Tie")))
+        sanity_rows.append(
+            ("Winner at horizon", "Buy" if buyer_nw > renter_nw else ("Rent" if renter_nw > buyer_nw else "Tie"))
+        )
         sanity_rows.append(("Absolute net-worth gap", _rbv_pdf_money(abs(buyer_nw - renter_nw))))
         if "Buyer Net Worth" in df.columns and "Renter Net Worth" in df.columns:
             _gap = (df["Buyer Net Worth"] - df["Renter Net Worth"]).astype(float)
             _cross = _gap[_gap >= 0]
-            _first_cross_year = int(df.loc[_cross.index[0], "Year"]) if (len(_cross) > 0 and "Year" in df.columns) else None
-            sanity_rows.append(("First non-negative buyer gap year", _first_cross_year if _first_cross_year is not None else "Not reached"))
+            _first_cross_year = (
+                int(df.loc[_cross.index[0], "Year"]) if (len(_cross) > 0 and "Year" in df.columns) else None
+            )
+            sanity_rows.append(
+                (
+                    "First non-negative buyer gap year",
+                    _first_cross_year if _first_cross_year is not None else "Not reached",
+                )
+            )
     except Exception:
         pass
-    sanity_html = "".join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in sanity_rows)
+    sanity_html = "".join(
+        f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in sanity_rows
+    )
 
     report_html = f"""
     <html>
@@ -1985,6 +2162,7 @@ def _rbv_build_pdf_report_bytes(df: pd.DataFrame, close_cash=None, m_pmt=None, w
         warning_sink=_warn_sink,
     )
 
+
 # --- CALLBACKS ---
 def apply_preset():
     """Applies values from the selected dropdown preset."""
@@ -1998,6 +2176,7 @@ def apply_preset():
         st.session_state.buyer_ret = vals['buyer_ret']
         st.session_state.renter_ret = vals['renter_ret']
 
+
 def check_custom():
     """Checks if current inputs match any preset; if not, switches dropdown to 'Custom'."""
     current = {
@@ -2006,7 +2185,7 @@ def check_custom():
         'general_inf': st.session_state.general_inf,
         'rent_inf': st.session_state.rent_inf,
         'buyer_ret': st.session_state.buyer_ret,
-        'renter_ret': st.session_state.renter_ret
+        'renter_ret': st.session_state.renter_ret,
     }
 
     match_found = False
@@ -2053,7 +2232,9 @@ def apply_city_preset() -> None:
     lines = build_city_preset_change_summary(changes, max_items=8)
     st.session_state["_rbv_city_preset_last_summary_lines"] = lines
     if changes:
-        st.session_state["_rbv_city_preset_last_banner"] = f"Applied {selection}: {len(changes)} field{'s' if len(changes) != 1 else ''} updated."
+        st.session_state["_rbv_city_preset_last_banner"] = (
+            f"Applied {selection}: {len(changes)} field{'s' if len(changes) != 1 else ''} updated."
+        )
     else:
         st.session_state["_rbv_city_preset_last_banner"] = f"{selection} already matches current inputs."
 
@@ -2066,7 +2247,11 @@ def _render_city_preset_summary_sidebar() -> None:
     if isinstance(lines, list) and lines:
         safe_items = "".join([f"<li>{html.escape(str(x))}</li>" for x in lines if str(x).strip()])
         if safe_items:
-            st.markdown(f"<ul class='rbv-hint' style='margin:4px 0 8px 16px; padding-left:10px;'>{safe_items}</ul>", unsafe_allow_html=True)
+            st.markdown(
+                f"<ul class='rbv-hint' style='margin:4px 0 8px 16px; padding-left:10px;'>{safe_items}</ul>",
+                unsafe_allow_html=True,
+            )
+
 
 # --- 3. DARK FINTECH THEME (CSS) ---
 # --- UI override: sidebar inputs + tooltip styling + help-icon alignment (robust) ---
@@ -2085,7 +2270,6 @@ r_ins = 30
 r_util = 0
 moving_cost = 3000
 moving_freq = 5
-
 
 
 # Monte Carlo / heatmap performance profile defaults (single balanced mode)
@@ -2134,8 +2318,16 @@ if province not in PROVINCES:
 toronto = bool(st.session_state.get("toronto", False))
 first_time = bool(st.session_state.get("first_time", True))
 # Province-specific transfer-tax helpers
-assessed_value = float(st.session_state.get("assessed_value", price) or price) if province in ("New Brunswick", "Prince Edward Island") else None
-ns_deed_transfer_rate = (float(st.session_state.get("ns_deed_transfer_rate_pct", 1.5) or 1.5) / 100.0) if province == "Nova Scotia" else None
+assessed_value = (
+    float(st.session_state.get("assessed_value", price) or price)
+    if province in ("New Brunswick", "Prince Edward Island")
+    else None
+)
+ns_deed_transfer_rate = (
+    (float(st.session_state.get("ns_deed_transfer_rate_pct", 1.5) or 1.5) / 100.0)
+    if province == "Nova Scotia"
+    else None
+)
 
 transfer_tax_override = 0.0
 
@@ -2174,7 +2366,6 @@ rate_shock_duration_years = 5
 rate_shock_pp = 2.0
 
 
-
 def _rbv_mc_seed_signature_payload() -> dict:
     """Canonical payload for derived Monte Carlo seed signatures."""
     ss = st.session_state
@@ -2183,26 +2374,56 @@ def _rbv_mc_seed_signature_payload() -> dict:
         return ss.get(k, d)
 
     keys_numeric = [
-        "price", "down", "rate", "amort", "years", "apprec", "buyer_ret", "renter_ret",
-        "rent", "rent_inf", "discount_rate", "market_corr_input", "ret_std_pct", "apprec_std_pct",
-        "num_sims", "sell_cost_pct", "p_tax_rate_pct", "maint_rate_pct", "repair_rate_pct",
-        "cg_tax_end", "tax_r", "hm_grid_size", "hm_mc_sims", "bias_mc_sims",
+        "price",
+        "down",
+        "rate",
+        "amort",
+        "years",
+        "apprec",
+        "buyer_ret",
+        "renter_ret",
+        "rent",
+        "rent_inf",
+        "discount_rate",
+        "market_corr_input",
+        "ret_std_pct",
+        "apprec_std_pct",
+        "num_sims",
+        "sell_cost_pct",
+        "p_tax_rate_pct",
+        "maint_rate_pct",
+        "repair_rate_pct",
+        "cg_tax_end",
+        "tax_r",
+        "hm_grid_size",
+        "hm_mc_sims",
+        "bias_mc_sims",
     ]
     keys_bool = [
-        "use_volatility", "invest_surplus_input", "renter_uses_closing_input",
-        "rent_control_enabled", "budget_enabled", "budget_allow_withdraw",
-        "assume_sale_end", "show_liquidation_view", "canadian_compounding",
+        "use_volatility",
+        "invest_surplus_input",
+        "renter_uses_closing_input",
+        "rent_control_enabled",
+        "budget_enabled",
+        "budget_allow_withdraw",
+        "assume_sale_end",
+        "show_liquidation_view",
+        "canadian_compounding",
     ]
     keys_str = [
-        "investment_tax_mode", "prop_tax_growth_model", "rate_mode", "sim_mode",
-        "rent_control_frequency", "condo_inf_mode",
+        "investment_tax_mode",
+        "prop_tax_growth_model",
+        "rate_mode",
+        "sim_mode",
+        "rent_control_frequency",
+        "condo_inf_mode",
     ]
 
     out = {}
     for k in keys_numeric:
         try:
             v = _g(k, None)
-            out[k] = (None if v is None else float(v))
+            out[k] = None if v is None else float(v)
         except Exception:
             out[k] = str(_g(k, None))
     for k in keys_bool:
@@ -2217,6 +2438,7 @@ def _rbv_derived_mc_seed_and_sig() -> tuple[int, str]:
     sig = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
     seed = int(hashlib.sha256(sig.encode("utf-8")).hexdigest()[:8], 16)
     return int(seed), sig
+
 
 # Load scenario from share-link (URL param) before rendering widgets
 _rbv_maybe_load_scenario_from_url()
@@ -2246,7 +2468,16 @@ with st.sidebar:
         # --- Sidebar hover-tooltips (custom, dark; avoids Streamlit/BaseWeb help icons) ---
     # IMPORTANT: Streamlit reruns this script in the same Python process. If we wrap st.* widgets
     # repeatedly, wrappers stack and labels/tooltips duplicate. Make this patch idempotent.
-    _RBV_SB_WIDGETS = ["number_input", "slider", "selectbox", "multiselect", "radio", "checkbox", "toggle", "text_input"]
+    _RBV_SB_WIDGETS = [
+        "number_input",
+        "slider",
+        "selectbox",
+        "multiselect",
+        "radio",
+        "checkbox",
+        "toggle",
+        "text_input",
+    ]
 
     try:
         if not hasattr(st, "__rbv_sb_orig_funcs"):
@@ -2271,7 +2502,11 @@ with st.sidebar:
             if isinstance(_label, str) and _label.strip():
                 # Prefer an explicit help= string; otherwise consult our tooltip registry.
                 # If neither exists, render the label without an info icon (no generic "Adjust..." tooltips).
-                _tip = _help_tip if isinstance(_help_tip, str) and _help_tip.strip() else RBV_SIDEBAR_TOOLTIPS.get(_label, None)
+                _tip = (
+                    _help_tip
+                    if isinstance(_help_tip, str) and _help_tip.strip()
+                    else RBV_SIDEBAR_TOOLTIPS.get(_label, None)
+                )
                 sidebar_label(_label, _tip)
                 kwargs.setdefault("label_visibility", "collapsed")
             try:
@@ -2282,6 +2517,7 @@ with st.sidebar:
                     kwargs.pop("label_visibility", None)
                     return _orig_fn(_label, *args, **kwargs)
                 raise
+
         return _wrapped
 
     try:
@@ -2301,7 +2537,7 @@ with st.sidebar:
         index=(0 if str(st.session_state.get("ui_mode", "Advanced")) == "Basic" else 1),
         key="ui_mode",
     )
-    _show_advanced_controls = (_ui_mode == "Advanced")
+    _show_advanced_controls = _ui_mode == "Advanced"
     _prev_ui_mode = st.session_state.get("_rbv_ui_mode_prev", _ui_mode)
     if _prev_ui_mode != _ui_mode:
         st.session_state["_rbv_ui_mode_prev"] = _ui_mode
@@ -2312,23 +2548,27 @@ with st.sidebar:
     else:
         st.session_state["_rbv_ui_mode_prev"] = _ui_mode
     if not _show_advanced_controls:
-        st.caption("Basic mode hides expert controls to reduce clutter. Switch to **Advanced** for full modeling options.")
+        st.caption(
+            "Basic mode hides expert controls to reduce clutter. Switch to **Advanced** for full modeling options."
+        )
     # Public/Power mode toggle removed (v2_41).
 
     # Scenario save/load (public-friendly)
     with st.expander("Scenario", expanded=False):
         if not _show_advanced_controls:
-            st.info("Quick flow: **Download/Load** for backup, then use **Save → A/B** and **Load A/B** to compare two scenarios.")
+            st.info(
+                "Quick flow: **Download/Load** for backup, then use **Save → A/B** and **Load A/B** to compare two scenarios."
+            )
         try:
             _payload = _rbv_make_scenario_payload()
             _json = json.dumps(_payload, indent=2, default=str)
             st.download_button(
-                    "Download scenario (.json)",
-                    data=_json,
-                    file_name="rbv_scenario.json",
-                    mime="application/json",
-                    use_container_width=True,
-                )
+                "Download scenario (.json)",
+                data=_json,
+                file_name="rbv_scenario.json",
+                mime="application/json",
+                use_container_width=True,
+            )
         except Exception:
             pass
 
@@ -2356,9 +2596,6 @@ with st.sidebar:
         except Exception:
             pass
 
-
-
-
         _up = st.file_uploader("Load scenario (.json)", type=["json"], key="rbv_scenario_upload")
         if _up is not None:
             try:
@@ -2371,7 +2608,10 @@ with st.sidebar:
                         _obj = json.loads(_raw)
                     _state, _meta = _rbv_parse_imported_scenario(_obj if isinstance(_obj, dict) else {})
                     _rbv_apply_scenario_state(_state)
-                    _canon_h = str((_meta or {}).get("scenario_hash") or scenario_hash_from_state(_state, allowed_keys=_rbv_scenario_allowed_keys()))
+                    _canon_h = str(
+                        (_meta or {}).get("scenario_hash")
+                        or scenario_hash_from_state(_state, allowed_keys=_rbv_scenario_allowed_keys())
+                    )
                     st.session_state["_rbv_loaded_scenario_hash"] = _h
                     st.session_state["_rbv_loaded_scenario_msg"] = f"Scenario loaded ({_canon_h[:12]})."
                     st.rerun()
@@ -2384,7 +2624,10 @@ with st.sidebar:
 
         # PR9/PR10: local A/B compare snapshots (state + deterministic hash) + slot ops.
         st.markdown("<div style='height:6px;'></div>", unsafe_allow_html=True)
-        sidebar_label("Scenario Compare slots (A/B)", "Save, load, swap, and copy scenario snapshots. PR10 renders deterministic A/B deltas side-by-side from these slots.")
+        sidebar_label(
+            "Scenario Compare slots (A/B)",
+            "Save, load, swap, and copy scenario snapshots. PR10 renders deterministic A/B deltas side-by-side from these slots.",
+        )
         _col_save_a, _col_save_b = st.columns(2)
         with _col_save_a:
             if st.button("Save → A", key="rbv_save_ab_a", use_container_width=True):
@@ -2435,31 +2678,47 @@ with st.sidebar:
             label_visibility="collapsed",
         )
 
-
     with st.expander("Simulation Horizon", expanded=True):
         if not _show_advanced_controls:
-            st.caption("Set your analysis years first. Longer horizons increase uncertainty and can widen Buy vs Rent outcome ranges.")
-        years = st.number_input("Analysis Duration (Years)", min_value=1, max_value=50, step=1, key='years', label_visibility="collapsed")
+            st.caption(
+                "Set your analysis years first. Longer horizons increase uncertainty and can widen Buy vs Rent outcome ranges."
+            )
+        years = st.number_input(
+            "Analysis Duration (Years)", min_value=1, max_value=50, step=1, key='years', label_visibility="collapsed"
+        )
 
-        general_inf = st.number_input(
-            "General Inflation Rate (%)",
-            min_value=-5.0, max_value=15.0,
-            step=0.1, format="%.2f",
-            key="general_inf", on_change=check_custom,
-            label_visibility="collapsed",
-        ) / 100
+        general_inf = (
+            st.number_input(
+                "General Inflation Rate (%)",
+                min_value=-5.0,
+                max_value=15.0,
+                step=0.1,
+                format="%.2f",
+                key="general_inf",
+                on_change=check_custom,
+                label_visibility="collapsed",
+            )
+            / 100
+        )
 
         # --- TOOLTIPS (ESCAPED DOLLAR SIGNS) ---
-        discount_rate = st.number_input(
-            "PV (Discount) Rate (%)",
-            value=3.0, step=0.1, format="%.2f",
-            key="discount_rate",
-            label_visibility="collapsed",
-        ) / 100
+        discount_rate = (
+            st.number_input(
+                "PV (Discount) Rate (%)",
+                value=3.0,
+                step=0.1,
+                format="%.2f",
+                key="discount_rate",
+                label_visibility="collapsed",
+            )
+            / 100
+        )
 
     with st.expander("Taxes & Cash-out", expanded=False):
         if not _show_advanced_controls:
-            st.info("For most users: keep **Pre-tax** for quick comparisons, then check **Deferred capital gains at end** to view after-tax cash-out results.")
+            st.info(
+                "For most users: keep **Pre-tax** for quick comparisons, then check **Deferred capital gains at end** to view after-tax cash-out results."
+            )
         # Tax schedule "as of" date (used for date-dependent rules like Toronto MLTT >$3M brackets).
         _asof_default = datetime.date.today()
         _raw_asof = st.session_state.get("tax_rules_asof", _asof_default)
@@ -2473,10 +2732,10 @@ with st.sidebar:
         elif not isinstance(_raw_asof, datetime.date):
             _raw_asof = _asof_default
 
-        sidebar_label("Tax rules as of", "Date used to select date-dependent tax schedules (e.g., Toronto MLTT luxury brackets).")
+        sidebar_label(
+            "Tax rules as of", "Date used to select date-dependent tax schedules (e.g., Toronto MLTT luxury brackets)."
+        )
         st.date_input("Tax rules as of", value=_raw_asof, key="tax_rules_asof", label_visibility="collapsed")
-
-
 
         # --- Investment Taxes  ---
         # Legacy label migration (older versions used "Annual return drag (simple)")
@@ -2493,11 +2752,13 @@ with st.sidebar:
             key="investment_tax_mode",
             label_visibility="collapsed",
         )
-        sidebar_hint('Main net worth charts are pre-tax. Use the cash-out view to see deferred capital gains. "Annual return drag" affects both portfolios and will change net worth paths when the tax rate is > 0%.')
+        sidebar_hint(
+            'Main net worth charts are pre-tax. Use the cash-out view to see deferred capital gains. "Annual return drag" affects both portfolios and will change net worth paths when the tax rate is > 0%.'
+        )
 
         # Default values (overridden by the active mode)
-        tax_r = 0.0            # annual drag (%)
-        cg_tax_end = 0.0       # effective CG tax on gains at liquidation (%)
+        tax_r = 0.0  # annual drag (%)
+        cg_tax_end = 0.0  # effective CG tax on gains at liquidation (%)
 
         if investment_tax_mode == "Annual return drag":
             tax_r = st.number_input(
@@ -2521,10 +2782,11 @@ with st.sidebar:
         else:
             sidebar_hint("Pre-tax view: investment taxes are not applied.")
 
-
-
         # --- Results display (cash-out view at horizon) ---
-        sidebar_label("Cash-out view at horizon", "Shows an end-of-horizon 'cash in hand' view: home equity (net of selling costs if enabled) plus the after-tax investment portfolio. This helps compare outcomes on a liquidation basis.")
+        sidebar_label(
+            "Cash-out view at horizon",
+            "Shows an end-of-horizon 'cash in hand' view: home equity (net of selling costs if enabled) plus the after-tax investment portfolio. This helps compare outcomes on a liquidation basis.",
+        )
         if "show_liquidation_view" not in st.session_state:
             st.session_state["show_liquidation_view"] = True
 
@@ -2563,7 +2825,9 @@ with st.sidebar:
                 key="is_principal_residence",
             )
             if not bool(is_principal_residence):
-                st.warning("Non-principal residence: home sale may be subject to capital gains tax (simplified sensitivity).")
+                st.warning(
+                    "Non-principal residence: home sale may be subject to capital gains tax (simplified sensitivity)."
+                )
         else:
             is_principal_residence = bool(st.session_state.get("is_principal_residence", True))
         home_sale_legal_fee = 0.0
@@ -2578,7 +2842,6 @@ with st.sidebar:
         elif show_liquidation_view and (not bool(assume_sale_end)):
             # Keep the key stable but force 0 for correctness when home is held.
             st.session_state["home_sale_legal_fee"] = 0.0
-
 
         # --- Advanced (opt-in) cash-out layers ---
         # These should never silently change baseline results: they are sensitivity knobs only.
@@ -2608,7 +2871,9 @@ with st.sidebar:
             if bool(st.session_state.get("expert_mode", False)):
                 st.caption("🔓 Expert mode enabled — advanced sensitivities unlocked below.")
             else:
-                st.caption("🔒 Advanced settings are locked — enable Expert mode to unlock policy + registered-shelter toggles.")
+                st.caption(
+                    "🔒 Advanced settings are locked — enable Expert mode to unlock policy + registered-shelter toggles."
+                )
 
             expert_mode = bool(st.session_state.get("expert_mode", False))
 
@@ -2617,7 +2882,9 @@ with st.sidebar:
                 st.session_state["cg_inclusion_policy"] = "Current (50% inclusion)"
                 st.session_state.setdefault("cg_inclusion_threshold", 250000.0)
                 st.session_state["reg_shelter_enabled"] = False
-                sidebar_hint("Expert mode is off: cash-out uses your 'Effective Capital Gains Tax at End (%)' under current 50% inclusion; no registered-shelter approximation is applied.")
+                sidebar_hint(
+                    "Expert mode is off: cash-out uses your 'Effective Capital Gains Tax at End (%)' under current 50% inclusion; no registered-shelter approximation is applied."
+                )
 
         if show_liquidation_view and expert_mode:
             st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
@@ -2644,7 +2911,9 @@ with st.sidebar:
                     format="%.0f",
                     key="cg_inclusion_threshold",
                 )
-                sidebar_hint("Sensitivity only: above the threshold, the effective CG tax rate is scaled by 4/3 (50% → 66.67% inclusion).")
+                sidebar_hint(
+                    "Sensitivity only: above the threshold, the effective CG tax rate is scaled by 4/3 (50% → 66.67% inclusion)."
+                )
             else:
                 # Keep threshold defined for config stability (unused in 'Current' mode)
                 st.session_state.setdefault("cg_inclusion_threshold", 250000.0)
@@ -2675,9 +2944,9 @@ with st.sidebar:
                     format="%.0f",
                     key="reg_annual_room",
                 )
-                sidebar_hint("Conservative: shelters gains pro‑rata based on sheltered basis; does not model RRSP refunds or withdrawal taxation.")
-
-
+                sidebar_hint(
+                    "Conservative: shelters gains pro‑rata based on sheltered basis; does not model RRSP refunds or withdrawal taxation."
+                )
 
     if _show_advanced_controls:
         with st.expander("🧠 Behavioral & Advanced", expanded=False):
@@ -2685,7 +2954,11 @@ with st.sidebar:
             # Turning off surplus investing can massively bias results and is easy to misinterpret.
             # We therefore lock it ON unless Expert mode is enabled.
             _expert_mode = bool(st.session_state.get("expert_mode", False))
-            if (not _expert_mode) and ("invest_surplus_input" in st.session_state) and (not bool(st.session_state.get("invest_surplus_input", True))):
+            if (
+                (not _expert_mode)
+                and ("invest_surplus_input" in st.session_state)
+                and (not bool(st.session_state.get("invest_surplus_input", True)))
+            ):
                 st.session_state["invest_surplus_input"] = True
             invest_surplus_input = st.checkbox(
                 "Invest Monthly Surplus?",
@@ -2713,7 +2986,9 @@ with st.sidebar:
             )
             _years_cap = int(st.session_state.get("years", 25))
             if crisis_enabled:
-                crisis_year = st.number_input("Crisis year", min_value=1, max_value=_years_cap, value=min(5, _years_cap), step=1)
+                crisis_year = st.number_input(
+                    "Crisis year", min_value=1, max_value=_years_cap, value=min(5, _years_cap), step=1
+                )
                 crisis_duration_months = st.select_slider("Shock duration (months)", options=[1, 3, 6, 12], value=1)
                 crisis_stock_dd = st.slider("Stock drawdown (%)", 0, 90, 35) / 100
                 crisis_house_dd = st.slider("Home price drawdown (%)", 0, 90, 20) / 100
@@ -2747,9 +3022,13 @@ with st.sidebar:
                     icon="⚠️",
                 )
             if budget_enabled and bool(invest_surplus_input):
-                st.caption("Budget mode is ON — the model uses income/budget cashflows, so monthly-surplus investing is ignored.")
+                st.caption(
+                    "Budget mode is ON — the model uses income/budget cashflows, so monthly-surplus investing is ignored."
+                )
             if budget_enabled:
-                monthly_income = st.number_input("After-tax household income ($/mo)", value=12000, min_value=0, step=100)
+                monthly_income = st.number_input(
+                    "After-tax household income ($/mo)", value=12000, min_value=0, step=100
+                )
                 monthly_nonhousing = st.number_input(
                     "Non-housing spending ($/mo)",
                     value=7000,
@@ -2774,7 +3053,7 @@ with st.sidebar:
                 options=["Fixed", "Reset every N years"],
                 index=(0 if st.session_state.get("rate_mode", "Fixed") == "Fixed" else 1),
                 key="rate_mode",
-    )
+            )
             rate_reset_years = None
             rate_reset_to = None
             rate_reset_step_pp = 0.0
@@ -2786,7 +3065,7 @@ with st.sidebar:
                     step=1,
                     min_value=1,
                     max_value=10,
-    )
+                )
                 rate_reset_to = st.number_input(
                     "Rate at Reset (%)",
                     value=float(st.session_state.get("rate_reset_to", float(rate)) or float(rate)),
@@ -2794,19 +3073,19 @@ with st.sidebar:
                     step=0.1,
                     format="%.2f",
                     min_value=0.0,
-    )
+                )
                 rate_reset_step_pp = st.number_input(
                     "Rate Change Per Reset (pp)",
                     value=float(st.session_state.get("rate_reset_step_pp", 0.0) or 0.0),
                     key="rate_reset_step_pp",
                     step=0.1,
                     format="%.2f",
-    )
+                )
             st.markdown('<div style="height:10px"></div>', unsafe_allow_html=True)
             rate_shock_enabled = st.checkbox(
                 "Stress test: +2% rate shock at Year 5",
                 value=False,
-    )
+            )
             # Safe defaults (advanced controls kept implicit to avoid UI bloat)
             rate_shock_start_year = 5
             rate_shock_duration_years = 5
@@ -2818,15 +3097,22 @@ with st.sidebar:
         crisis_year=int(locals().get('crisis_year', st.session_state.get('crisis_year', 0) or 0)),
         crisis_stock_dd=float(locals().get('crisis_stock_dd', st.session_state.get('crisis_stock_dd', 0.0) or 0.0)),
         crisis_house_dd=float(locals().get('crisis_house_dd', st.session_state.get('crisis_house_dd', 0.0) or 0.0)),
-        crisis_duration_months=int(locals().get('crisis_duration_months', st.session_state.get('crisis_duration_months', 0) or 0)),
+        crisis_duration_months=int(
+            locals().get('crisis_duration_months', st.session_state.get('crisis_duration_months', 0) or 0)
+        ),
         budget_enabled=bool(locals().get('budget_enabled', st.session_state.get('budget_enabled', False))),
         monthly_income=float(locals().get('monthly_income', st.session_state.get('monthly_income', 0.0) or 0.0)),
-        monthly_nonhousing=float(locals().get('monthly_nonhousing', st.session_state.get('monthly_nonhousing', 0.0) or 0.0)),
-        income_growth_pct=float(locals().get('income_growth_pct', st.session_state.get('income_growth_pct', 0.0) or 0.0)),
-        budget_allow_withdraw=bool(locals().get('budget_allow_withdraw', st.session_state.get('budget_allow_withdraw', True))),
+        monthly_nonhousing=float(
+            locals().get('monthly_nonhousing', st.session_state.get('monthly_nonhousing', 0.0) or 0.0)
+        ),
+        income_growth_pct=float(
+            locals().get('income_growth_pct', st.session_state.get('income_growth_pct', 0.0) or 0.0)
+        ),
+        budget_allow_withdraw=bool(
+            locals().get('budget_allow_withdraw', st.session_state.get('budget_allow_withdraw', True))
+        ),
     )
     st.session_state['_rbv_extra_engine_kwargs'] = extra_engine_kwargs
-
 
     with st.expander("Monte Carlo", expanded=True):
         # --- Performance profile (single balanced mode) ---
@@ -2838,7 +3124,9 @@ with st.sidebar:
         fast_mode = False  # compatibility for downstream helpers expecting this flag
 
         if not _show_advanced_controls:
-            st.info("Using **Basic mode** defaults for simulation controls. Switch sidebar Interface mode to **Advanced** to tune Monte Carlo overrides and behavioral stress settings.")
+            st.info(
+                "Using **Basic mode** defaults for simulation controls. Switch sidebar Interface mode to **Advanced** to tune Monte Carlo overrides and behavioral stress settings."
+            )
 
         # Horizon-aware guidance for advanced overrides.
         # Larger horizons multiply the monthly simulation workload and can trigger slow, non-vectorized fallbacks.
@@ -2873,10 +3161,18 @@ with st.sidebar:
 
         # Sanitize imported/legacy overrides so compute blocks remain stable.
         try:
-            st.session_state["num_sims"] = int(max(1_000, min(500_000, int(st.session_state.get("num_sims", BALANCED_DEFAULT_NUM_SIMS)))))
-            st.session_state["hm_grid_size"] = int(max(10, min(120, int(st.session_state.get("hm_grid_size", BALANCED_HM_GRID_DEFAULT)))))
-            st.session_state["hm_mc_sims"] = int(max(1_000, min(300_000, int(st.session_state.get("hm_mc_sims", BALANCED_HM_MC_SIMS_DEFAULT)))))
-            st.session_state["bias_mc_sims"] = int(max(1_000, min(300_000, int(st.session_state.get("bias_mc_sims", BALANCED_BIAS_MC_SIMS_DEFAULT)))))
+            st.session_state["num_sims"] = int(
+                max(1_000, min(500_000, int(st.session_state.get("num_sims", BALANCED_DEFAULT_NUM_SIMS))))
+            )
+            st.session_state["hm_grid_size"] = int(
+                max(10, min(120, int(st.session_state.get("hm_grid_size", BALANCED_HM_GRID_DEFAULT))))
+            )
+            st.session_state["hm_mc_sims"] = int(
+                max(1_000, min(300_000, int(st.session_state.get("hm_mc_sims", BALANCED_HM_MC_SIMS_DEFAULT))))
+            )
+            st.session_state["bias_mc_sims"] = int(
+                max(1_000, min(300_000, int(st.session_state.get("bias_mc_sims", BALANCED_BIAS_MC_SIMS_DEFAULT))))
+            )
         except Exception:
             st.session_state["num_sims"] = BALANCED_DEFAULT_NUM_SIMS
             st.session_state["hm_grid_size"] = BALANCED_HM_GRID_DEFAULT
@@ -2911,14 +3207,20 @@ with st.sidebar:
                 return f"{label}: {cur_s} (override; preset {preset_s})"
             return f"{label}: {cur_s}"
 
-        _mc_tip = "\n".join([
-            "Mode: Balanced",
-            _mc_line("Main MC sims", _cur_main, _preset_main),
-            _mc_line("Heatmap MC sims", _cur_hm_sims, _preset_hm_sims),
-            _mc_line("Bias MC sims", _cur_bias, _preset_bias),
-            (f"Grid size: {_cur_grid}×{_cur_grid} (override; preset {_preset_grid}×{_preset_grid})" if _cur_grid != _preset_grid else f"Grid size: {_cur_grid}×{_cur_grid}"),
-            "Tip: 'Advanced overrides' below can override these presets.",
-        ])
+        _mc_tip = "\n".join(
+            [
+                "Mode: Balanced",
+                _mc_line("Main MC sims", _cur_main, _preset_main),
+                _mc_line("Heatmap MC sims", _cur_hm_sims, _preset_hm_sims),
+                _mc_line("Bias MC sims", _cur_bias, _preset_bias),
+                (
+                    f"Grid size: {_cur_grid}×{_cur_grid} (override; preset {_preset_grid}×{_preset_grid})"
+                    if _cur_grid != _preset_grid
+                    else f"Grid size: {_cur_grid}×{_cur_grid}"
+                ),
+                "Tip: 'Advanced overrides' below can override these presets.",
+            ]
+        )
 
         # Single header + tooltip (single balanced profile)
         rbv_label_row("Performance profile", tooltip=_mc_tip, small_icon=False)
@@ -2986,8 +3288,12 @@ with st.sidebar:
                             st.session_state["apprec_std_pct"] = cur_app
 
                         # Drive UI widget keys from the (possibly updated) canonical values.
-                        st.session_state["ret_std_pct_ui"] = float(st.session_state.get("ret_std_pct_ui", cur_ret) or cur_ret)
-                        st.session_state["apprec_std_pct_ui"] = float(st.session_state.get("apprec_std_pct_ui", cur_app) or cur_app)
+                        st.session_state["ret_std_pct_ui"] = float(
+                            st.session_state.get("ret_std_pct_ui", cur_ret) or cur_ret
+                        )
+                        st.session_state["apprec_std_pct_ui"] = float(
+                            st.session_state.get("apprec_std_pct_ui", cur_app) or cur_app
+                        )
 
                         # If prior UI keys exist but are still zero, sync from canonical.
                         if float(st.session_state.get("ret_std_pct_ui", 0.0) or 0.0) == 0.0:
@@ -2999,6 +3305,7 @@ with st.sidebar:
                 else:
                     # Allow reseeding on a future toggle-on if values are still zero.
                     st.session_state["_vol_seeded_once"] = False
+
             # Volatility (Monte Carlo) should be OFF by default for public-friendly performance.
             # Implement as a latching action button (Enable/Disable) rather than a checkbox.
             st.session_state.setdefault("use_volatility", False)
@@ -3048,10 +3355,11 @@ with st.sidebar:
             use_volatility = bool(st.session_state.get("use_volatility", False))
 
             if use_volatility:
-
                 # Ensure UI keys exist even if this session started with volatility already enabled.
                 st.session_state.setdefault("ret_std_pct_ui", float(st.session_state.get("ret_std_pct", 15.0) or 15.0))
-                st.session_state.setdefault("apprec_std_pct_ui", float(st.session_state.get("apprec_std_pct", 5.0) or 5.0))
+                st.session_state.setdefault(
+                    "apprec_std_pct_ui", float(st.session_state.get("apprec_std_pct", 5.0) or 5.0)
+                )
 
                 # Volatility parameters (core to Monte Carlo; always visible)
                 ret_std_pct_ui = st.number_input(
@@ -3075,12 +3383,15 @@ with st.sidebar:
                 ret_std = float(ret_std_pct_ui) / 100.0
                 apprec_std = float(apprec_std_pct_ui) / 100.0
 
-
                 # Guardrail warnings for extreme volatility inputs
                 if float(ret_std_pct_ui) > 20.0:
-                    st.warning("Investment volatility above 20% is an aggressive stress-test and can produce extreme outcomes. Consider 10–20% for broad-market assumptions.")
+                    st.warning(
+                        "Investment volatility above 20% is an aggressive stress-test and can produce extreme outcomes. Consider 10–20% for broad-market assumptions."
+                    )
                 if float(apprec_std_pct_ui) > 10.0:
-                    st.warning("Home price volatility above 10% is very high for annualized assumptions. Consider 3–8% unless deliberately stress-testing.")
+                    st.warning(
+                        "Home price volatility above 10% is very high for annualized assumptions. Consider 3–8% unless deliberately stress-testing."
+                    )
                 num_sims = int(st.session_state.get("num_sims", BALANCED_DEFAULT_NUM_SIMS))
                 st.caption(f"Monte Carlo simulations (from Performance profile): **{num_sims:,}**")
                 # Monte Carlo seed & determinism
@@ -3099,7 +3410,6 @@ with st.sidebar:
 
                 def _compute_derived_seed_sidebar():
                     return _rbv_derived_mc_seed_and_sig()
-
 
                 # Auto-fill a stable derived seed into mc_seed when left blank (only in Stable mode).
                 # This must run BEFORE st.text_input(key="mc_seed") below to avoid StreamlitAPIException.
@@ -3136,7 +3446,9 @@ with st.sidebar:
                     _src_label = "randomized"
                 else:
                     try:
-                        _manual = int(str(mc_seed_text).strip()) if str(mc_seed_text).strip().lstrip("-").isdigit() else None
+                        _manual = (
+                            int(str(mc_seed_text).strip()) if str(mc_seed_text).strip().lstrip("-").isdigit() else None
+                        )
                     except Exception:
                         _manual = None
                     if _manual is not None:
@@ -3149,11 +3461,11 @@ with st.sidebar:
                             _src_label = "derived stable"
                         except Exception:
                             _eff_display = _eff
-                            _src_label = ({
+                            _src_label = {
                                 "custom": "custom",
                                 "derived": "derived stable",
                                 "random": "randomized",
-                            }.get(_src, "n/a"))
+                            }.get(_src, "n/a")
                 if _eff_display:
                     st.caption(f"Effective MC seed: **{_eff_display}** ({_src_label})")
             # Keep variable in sync for downstream logic (e.g., heatmap fallback)
@@ -3161,7 +3473,6 @@ with st.sidebar:
                 num_sims = int(st.session_state.get("num_sims", num_sims))
             except Exception:
                 pass
-
 
 
 # --- Restore original widget functions after sidebar (prevents sidebar label wrapping from leaking into main UI) ---
@@ -3177,8 +3488,6 @@ except Exception:
     pass
 
 
-
-
 # ----------------------
 # Main page header & primary inputs (v2_41)
 st.markdown('<div class="title-banner">Rent vs Buy Analysis</div>', unsafe_allow_html=True)
@@ -3192,7 +3501,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown('<div style=\"height:16px;\"></div>', unsafe_allow_html=True)
+st.markdown('<div style="height:16px;"></div>', unsafe_allow_html=True)
 
 # Buying & Renting inputs live on the main page (sidebar is for global settings / advanced controls)
 
@@ -3231,7 +3540,9 @@ st.markdown(
 )
 _city_region_opts = city_preset_filter_region_options()
 _city_type_opts = city_preset_filter_type_options()
-_city_filter_region = str(st.session_state.get("city_preset_filter_region", _city_region_opts[0]) or _city_region_opts[0])
+_city_filter_region = str(
+    st.session_state.get("city_preset_filter_region", _city_region_opts[0]) or _city_region_opts[0]
+)
 if _city_filter_region not in _city_region_opts:
     _city_filter_region = _city_region_opts[0]
     st.session_state["city_preset_filter_region"] = _city_filter_region
@@ -3241,9 +3552,19 @@ if _city_filter_type not in _city_type_opts:
     st.session_state["city_preset_filter_type"] = _city_filter_type
 _city_filter_cols = st.columns([1.0, 1.0, 1.0])
 with _city_filter_cols[0]:
-    rbv_selectbox("Preset region", options=_city_region_opts, index=_city_region_opts.index(_city_filter_region), key="city_preset_filter_region")
+    rbv_selectbox(
+        "Preset region",
+        options=_city_region_opts,
+        index=_city_region_opts.index(_city_filter_region),
+        key="city_preset_filter_region",
+    )
 with _city_filter_cols[1]:
-    rbv_selectbox("Home type", options=_city_type_opts, index=_city_type_opts.index(_city_filter_type), key="city_preset_filter_type")
+    rbv_selectbox(
+        "Home type",
+        options=_city_type_opts,
+        index=_city_type_opts.index(_city_filter_type),
+        key="city_preset_filter_type",
+    )
 with _city_filter_cols[2]:
     rbv_text_input("Find preset", key="city_preset_filter_query", placeholder="Search city/province")
 
@@ -3272,18 +3593,26 @@ with _city_cols[0]:
         tooltip="Optional starter values for province, Toronto MLTT toggle, and typical cost anchors. Values remain fully editable after apply.",
     )
 with _city_cols[1]:
-    st.markdown('<div class="rbv-label-row rbv-label-row-spacer"><div class="rbv-label-text">&nbsp;</div></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="rbv-label-row rbv-label-row-spacer"><div class="rbv-label-text">&nbsp;</div></div>',
+        unsafe_allow_html=True,
+    )
     if st.button("Apply preset", key="rbv_apply_city_preset", use_container_width=True):
         apply_city_preset()
 with _city_cols[2]:
-    st.markdown('<div class="rbv-label-row rbv-label-row-spacer"><div class="rbv-label-text">&nbsp;</div></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="rbv-label-row rbv-label-row-spacer"><div class="rbv-label-text">&nbsp;</div></div>',
+        unsafe_allow_html=True,
+    )
     if st.button("Reset", key="rbv_reset_city_preset", use_container_width=True):
         st.session_state["city_preset"] = CITY_PRESET_CUSTOM
         st.session_state["_rbv_city_preset_last_name"] = CITY_PRESET_CUSTOM
         st.session_state["_rbv_city_preset_last_summary_lines"] = []
         st.session_state["_rbv_city_preset_last_banner"] = "City preset cleared (Custom). Manual values are unchanged."
 
-st.caption("Use presets as a starting point only. You can tweak every input after Apply. Tip: press Esc or click outside to close dropdowns.")
+st.caption(
+    "Use presets as a starting point only. You can tweak every input after Apply. Tip: press Esc or click outside to close dropdowns."
+)
 
 _city_preview_name = st.session_state.get("city_preset")
 _city_preview = city_preset_values(_city_preview_name)
@@ -3294,7 +3623,9 @@ if isinstance(_city_preview, dict):
     _price_prev = _rbv_fmt_short_value(_city_preview.get("price"))
     _rent_prev = _rbv_fmt_short_value(_city_preview.get("rent"))
     sidebar_hint(f"Preview: {_prov_prev} · {_mltt_prev} · Price ${_price_prev} · Rent ${_rent_prev}/mo")
-    sidebar_hint(f"Preset meta: {str(_meta_prev.get('housing_type',''))} · {str(_meta_prev.get('province_code','') or _meta_prev.get('province',''))}")
+    sidebar_hint(
+        f"Preset meta: {str(_meta_prev.get('housing_type', ''))} · {str(_meta_prev.get('province_code', '') or _meta_prev.get('province', ''))}"
+    )
     for _line in city_preset_preview_summary_lines(_city_preview_name, max_items=4):
         sidebar_hint(_line)
     if bool(_city_preview.get("toronto", False)):
@@ -3309,7 +3640,10 @@ if isinstance(_city_preview, dict):
     if _pending_lines:
         _safe_items = "".join([f"<li>{html.escape(str(x))}</li>" for x in _pending_lines if str(x).strip()])
         if _safe_items:
-            st.markdown(f"<div class='rbv-hint' style='margin:2px 0 4px 0;'>If applied now, this preset would update:</div><ul class='rbv-hint' style='margin:0 0 8px 16px; padding-left:10px;'>{_safe_items}</ul>", unsafe_allow_html=True)
+            st.markdown(
+                f"<div class='rbv-hint' style='margin:2px 0 4px 0;'>If applied now, this preset would update:</div><ul class='rbv-hint' style='margin:0 0 8px 16px; padding-left:10px;'>{_safe_items}</ul>",
+                unsafe_allow_html=True,
+            )
 elif len(_city_opts) == 1:
     sidebar_hint("No presets match the current filters. Adjust region/type/search filters to see more options.")
 _render_city_preset_summary_sidebar()
@@ -3342,7 +3676,9 @@ with brow1[1]:
     _ltv_preview = (_loan_preview / price) if price > 0 else 0.0
     if _ltv_preview > 0.90 + 1e-12:
         _opts = ["Traditional", "Non-traditional"]
-        _cur = str(vals.get("down_payment_source", st.session_state.get("down_payment_source", "Traditional")) or "Traditional")
+        _cur = str(
+            vals.get("down_payment_source", st.session_state.get("down_payment_source", "Traditional")) or "Traditional"
+        )
         _idx = 1 if _cur.strip().lower().startswith("non") else 0
         rbv_selectbox(
             "Down payment source",
@@ -3494,9 +3830,9 @@ with brow3[1]:
     p_tax_rate_pct = rbv_slider(
         "Property tax (% / year)",
         tooltip=(
-                    "Annual property tax rate as a % of assessed value. This varies a lot by municipality and year "
-                    "(often roughly ~0.25%–1.25%). Use your city’s published tax rate / calculator."
-                ),
+            "Annual property tax rate as a % of assessed value. This varies a lot by municipality and year "
+            "(often roughly ~0.25%–1.25%). Use your city’s published tax rate / calculator."
+        ),
         min_value=0.0,
         max_value=3.0,
         value=float(vals.get("p_tax_rate_pct", 1.0)),
@@ -3562,7 +3898,9 @@ with _sa_row[2]:
         tooltip="Month within the selected year when the assessment is paid.",
     )
 
-st.caption("Tip: This shock is buyer-only and unrecoverable; it reduces buyer net worth by cash outflow and opportunity cost. It is off by default.")
+st.caption(
+    "Tip: This shock is buyer-only and unrecoverable; it reduces buyer net worth by cash outflow and opportunity cost. It is off by default."
+)
 
 st.markdown('<div class="rbv-input-subhead">Utilities & Inflation</div>', unsafe_allow_html=True)
 
@@ -3731,7 +4069,10 @@ if str(province) in ("New Brunswick", "Prince Edward Island"):
     sidebar_hint("NB/PEI transfer tax uses the higher of purchase price and assessed value.")
 
 elif str(province) == "Nova Scotia":
-    if "ns_deed_transfer_rate_pct" not in st.session_state or st.session_state.get("ns_deed_transfer_rate_pct") in (None, ""):
+    if "ns_deed_transfer_rate_pct" not in st.session_state or st.session_state.get("ns_deed_transfer_rate_pct") in (
+        None,
+        "",
+    ):
         st.session_state["ns_deed_transfer_rate_pct"] = 1.5
     _ns_rate_pct = rbv_number_input(
         "Deed transfer tax rate (%)",
@@ -3792,9 +4133,12 @@ hbp_withdrawal = 0.0
 if hbp_enabled:
     from rbv.core.government_programs import hbp_grace_years as _hbp_grace_fn
     from rbv.core.government_programs import hbp_max_withdrawal as _hbp_max_fn
+
     _hbp_asof_raw = st.session_state.get("tax_rules_asof", datetime.date.today().isoformat())
     try:
-        _hbp_asof = _hbp_asof_raw if hasattr(_hbp_asof_raw, "year") else datetime.date.fromisoformat(str(_hbp_asof_raw)[:10])
+        _hbp_asof = (
+            _hbp_asof_raw if hasattr(_hbp_asof_raw, "year") else datetime.date.fromisoformat(str(_hbp_asof_raw)[:10])
+        )
     except Exception:
         _hbp_asof = datetime.date.today()
     _hbp_limit = _hbp_max_fn(_hbp_asof)
@@ -3810,7 +4154,9 @@ if hbp_enabled:
     )
     if hbp_withdrawal > 0:
         _hbp_monthly = hbp_withdrawal / 15.0 / 12.0
-        sidebar_hint(f"Repayment: ${_hbp_monthly:.2f}/mo for 15 yrs (starting yr {_hbp_grace + 1}) · goes back into your own RRSP")
+        sidebar_hint(
+            f"Repayment: ${_hbp_monthly:.2f}/mo for 15 yrs (starting yr {_hbp_grace + 1}) · goes back into your own RRSP"
+        )
 
 # --- FHSA (First Home Savings Account) sub-options ---
 fhsa_annual_contribution = 8_000.0
@@ -3820,15 +4166,17 @@ fhsa_marginal_tax_rate_pct = 40.0
 if fhsa_enabled:
     fhsa_row = st.columns(2)
     with fhsa_row[0]:
-        fhsa_years_contributed = int(rbv_number_input(
-            "Years saved in FHSA",
-            tooltip="Number of years you contributed to the FHSA before purchasing. Each full year adds up to $8k/year toward the down payment.",
-            min_value=0,
-            max_value=5,
-            value=int(vals.get("fhsa_years_contributed", 3)),
-            step=1,
-            key="fhsa_years_contributed",
-        ))
+        fhsa_years_contributed = int(
+            rbv_number_input(
+                "Years saved in FHSA",
+                tooltip="Number of years you contributed to the FHSA before purchasing. Each full year adds up to $8k/year toward the down payment.",
+                min_value=0,
+                max_value=5,
+                value=int(vals.get("fhsa_years_contributed", 3)),
+                step=1,
+                key="fhsa_years_contributed",
+            )
+        )
     with fhsa_row[1]:
         fhsa_annual_contribution = rbv_number_input(
             "Annual FHSA contribution ($)",
@@ -3863,6 +4211,7 @@ if fhsa_enabled:
     try:
         from rbv.core.government_programs import fhsa_balance as _fhsa_bal_fn
         from rbv.core.government_programs import fhsa_tax_savings as _fhsa_ts_fn
+
         _fbal, _fcont = _fhsa_bal_fn(fhsa_annual_contribution, fhsa_years_contributed, fhsa_return_pct)
         _ftax = _fhsa_ts_fn(_fcont, fhsa_marginal_tax_rate_pct)
         sidebar_hint(f"FHSA balance ≈ ${_fbal:,.0f} · tax savings ≈ ${_ftax:,.0f} · adds to down ↑")
@@ -3876,15 +4225,17 @@ if ird_enabled:
     ird_row = st.columns(2)
     with ird_row[0]:
         _term_yrs_default = int(vals.get("mortgage_term_years", 5))
-        _mortgage_term_years = int(rbv_number_input(
-            "Mortgage term (years)",
-            tooltip="Length of the current mortgage term. IRD applies when selling before this term ends.",
-            min_value=1,
-            max_value=10,
-            value=_term_yrs_default,
-            step=1,
-            key="mortgage_term_years",
-        ))
+        _mortgage_term_years = int(
+            rbv_number_input(
+                "Mortgage term (years)",
+                tooltip="Length of the current mortgage term. IRD applies when selling before this term ends.",
+                min_value=1,
+                max_value=10,
+                value=_term_yrs_default,
+                step=1,
+                key="mortgage_term_years",
+            )
+        )
         mortgage_term_months = _mortgage_term_years * 12
     with ird_row[1]:
         ird_rate_drop_pp = rbv_number_input(
@@ -3953,10 +4304,10 @@ with rrow1[2]:
     renter_ret = rbv_number_input(
         "Renter invest. return (%)",
         tooltip=(
-                "Expected annual return on the renter's invested assets. "
-                "Typically set equal to the buyer's return — both parties can invest in the same markets. "
-                "A lower renter return assumes the renter is less financially disciplined."
-            ),
+            "Expected annual return on the renter's invested assets. "
+            "Typically set equal to the buyer's return — both parties can invest in the same markets. "
+            "A lower renter return assumes the renter is less financially disciplined."
+        ),
         value=float(vals.get("renter_ret", 7.0)),
         step=0.1,
         key="renter_ret",
@@ -4024,7 +4375,11 @@ if st.session_state.get("rent_control_enabled", False):
         rent_control_frequency = rbv_selectbox(
             "Control applies...",
             options=["Every year", "Every 2 years", "Every 3 years"],
-            index=(["Every year", "Every 2 years", "Every 3 years"].index(vals.get("rent_control_frequency", "Every year")) if vals.get("rent_control_frequency", "Every year") in ["Every year", "Every 2 years", "Every 3 years"] else 0),
+            index=(
+                ["Every year", "Every 2 years", "Every 3 years"].index(vals.get("rent_control_frequency", "Every year"))
+                if vals.get("rent_control_frequency", "Every year") in ["Every year", "Every 2 years", "Every 3 years"]
+                else 0
+            ),
             key="rent_control_frequency",
             tooltip="How frequently the cap is enforced (e.g., every 2 years means increases can accumulate between cap checks).",
         )
@@ -4087,13 +4442,15 @@ else:
 
 min_down_pct = (min_down_amt / price) if price > 0 else 0.0
 if down + 1e-6 < min_down_amt:
-    st.error(f"Minimum down payment is about ${min_down_amt:,.0f} ({min_down_pct*100:.1f}%) for this price.")
+    st.error(f"Minimum down payment is about ${min_down_amt:,.0f} ({min_down_pct * 100:.1f}%) for this price.")
     st.stop()
 
 # Default insurance eligibility (price cap varies over time; current policy uses a $1.5M cap).
 _insured_cap = float(insured_mortgage_price_cap(_policy_asof))
 if insured and price >= _insured_cap:
-    st.error(f"Default mortgage insurance is not available at/above ${_insured_cap:,.0f} purchase price. Minimum 20% down required.")
+    st.error(
+        f"Default mortgage insurance is not available at/above ${_insured_cap:,.0f} purchase price. Minimum 20% down required."
+    )
     st.stop()
 if insured and ltv > 0.95:
     st.error("Maximum LTV for insured mortgages is 95%. Increase down payment to at least 5%.")
@@ -4126,9 +4483,13 @@ if insured and int(amort) > 25:
 
 # --- Soft Warnings (non-blocking) ---
 if years >= 40:
-    st.warning("Long horizons (40+ years) can magnify uncertainty and inflation effects. Consider stress-testing with Monte Carlo and sensitivity.")
+    st.warning(
+        "Long horizons (40+ years) can magnify uncertainty and inflation effects. Consider stress-testing with Monte Carlo and sensitivity."
+    )
 if st.session_state.apprec <= -3.0:
-    st.warning("You entered strongly negative home appreciation. This is a severe housing contraction scenario; results may show prolonged negative equity.")
+    st.warning(
+        "You entered strongly negative home appreciation. This is a severe housing contraction scenario; results may show prolonged negative equity."
+    )
 if bool(st.session_state.get("use_volatility", False)):
     try:
         _rs = float(st.session_state.get("ret_std_pct", 0.0) or 0.0)
@@ -4142,12 +4503,18 @@ if bool(st.session_state.get("use_volatility", False)):
 if rate < 0:
     expert_mode_local = bool(st.session_state.get("expert_mode", False))
     if not expert_mode_local:
-        st.error("Mortgage rates cannot be negative in standard mode. Set the rate ≥ 0%, or enable Expert mode (Taxes & Cash-out) to model a hypothetical negative-rate scenario.")
+        st.error(
+            "Mortgage rates cannot be negative in standard mode. Set the rate ≥ 0%, or enable Expert mode (Taxes & Cash-out) to model a hypothetical negative-rate scenario."
+        )
         st.stop()
-    st.warning("Negative mortgage rates are uncommon. Expert mode is enabled, so the model will compute with a negative rate (hypothetical). Results may be unrealistic; treat this as a sensitivity test.")
+    st.warning(
+        "Negative mortgage rates are uncommon. Expert mode is enabled, so the model will compute with a negative rate (hypothetical). Results may be unrealistic; treat this as a sensitivity test."
+    )
 if (down / price) < 0.10:
     st.markdown('<div class="rbv-center-alert">', unsafe_allow_html=True)
-    st.warning("Low down payments increase leverage and risk. Ensure you understand insurance premiums, qualification rules, and cashflow sensitivity to rates.")
+    st.warning(
+        "Low down payments increase leverage and risk. Ensure you understand insurance premiums, qualification rules, and cashflow sensitivity to rates."
+    )
     st.markdown('</div>', unsafe_allow_html=True)
 
 # --- Closing Costs Calculation ---
@@ -4155,12 +4522,21 @@ if (down / price) < 0.10:
 # insured eligibility validations stay on the same policy calendar.
 _tax_asof = _policy_asof
 
-tt = calc_transfer_tax(province, float(price), first_time, toronto, override_amount=transfer_tax_override, asof_date=_tax_asof, assessed_value=assessed_value, ns_deed_transfer_rate=ns_deed_transfer_rate)
+tt = calc_transfer_tax(
+    province,
+    float(price),
+    first_time,
+    toronto,
+    override_amount=transfer_tax_override,
+    asof_date=_tax_asof,
+    assessed_value=assessed_value,
+    ns_deed_transfer_rate=ns_deed_transfer_rate,
+)
 total_ltt = float(tt["total"])
 prov_ltt = float(tt.get("prov", 0.0) or 0.0)
 muni_ltt = float(tt.get("muni", 0.0) or 0.0)
 # Optional note (shown later in UI if non-empty)
-transfer_tax_note = tt.get("note","")
+transfer_tax_note = tt.get("note", "")
 
 dp_source = str(st.session_state.get("down_payment_source", "Traditional") or "Traditional")
 cmhc_r = float(cmhc_premium_rate_from_ltv(float(ltv), dp_source)) if insured else 0.0
@@ -4179,7 +4555,7 @@ close = total_ltt + lawyer + insp + other_closing + pst
 # --- Mortgage rate conversion helpers (Canada vs standard monthly compounding) ---
 mr = _annual_nominal_pct_to_monthly_rate(rate, bool(st.session_state.get("canadian_compounding", True)))
 nm = max(1, int(amort) * 12)
-pmt = mort * (mr * (1 + mr)**nm) / ((1 + mr)**nm - 1) if mr > 0 else mort / nm
+pmt = mort * (mr * (1 + mr) ** nm) / ((1 + mr) ** nm - 1) if mr > 0 else mort / nm
 # --- 5. ENGINE ---
 
 
@@ -4190,6 +4566,7 @@ def _build_cfg():
     is skipped. The performance profile only affects Monte Carlo controls; all buy/rent inputs
     remain in the config.
     """
+
     def _pp(key: str, default_pp: float = 0.0) -> float:
         """Read a percent-valued widget from session_state (e.g., 3.5 for 3.5%)."""
         try:
@@ -4315,7 +4692,9 @@ def _build_cfg():
     rate_shock_pp_eff = float(_g("rate_shock_pp_eff", _g("rate_shock_pp", 0.0)) or 0.0)
 
     # ---- Rent control (optional)
-    rent_control_enabled = bool(st.session_state.get("rent_control_enabled", _g("rent_control_enabled", False)) or False)
+    rent_control_enabled = bool(
+        st.session_state.get("rent_control_enabled", _g("rent_control_enabled", False)) or False
+    )
     rent_control_cap = _g("rent_control_cap", None)
     rent_control_frequency_years = 1
     if rent_control_enabled:
@@ -4438,7 +4817,6 @@ def _build_cfg():
         "r_util": float(r_util),
         "moving_cost": float(moving_cost),
         "moving_freq": float(moving_freq),
-
         "mort": float(mort),
         "close": float(close),
         "pst": float(pst),
@@ -4462,13 +4840,11 @@ def _build_cfg():
             _num("ns_deed_transfer_rate_pct", 1.5) / 100.0 if province == "Nova Scotia" else None
         ),
         "new_construction": bool(st.session_state.get("new_construction", False)),
-
         "use_volatility": bool(use_volatility),
         "num_sims": int(num_sims),
         "ret_std": float(ret_std),
         "apprec_std": float(apprec_std),
         "general_inf": float(general_inf),
-
         "rate_mode": str(rate_mode),
         "rate_reset_years_eff": rate_reset_years_eff,
         "rate_reset_to_eff": rate_reset_to_eff,
@@ -4477,33 +4853,26 @@ def _build_cfg():
         "rate_shock_start_year_eff": rate_shock_start_year_eff,
         "rate_shock_duration_years_eff": rate_shock_duration_years_eff,
         "rate_shock_pp_eff": rate_shock_pp_eff,
-
         "rent_control_enabled": bool(rent_control_enabled),
         "rent_control_cap": float(rent_control_cap) if rent_control_cap is not None else None,
         "rent_control_frequency_years": int(rent_control_frequency_years),
-
         "condo_inf": float(condo_inf_val) if condo_inf_val is not None else 0.0,
         "assume_sale_end": bool(assume_sale_end),
         "is_principal_residence": bool(st.session_state.get("is_principal_residence", is_principal_residence)),
         "show_liquidation_view": bool(show_liquidation_view),
         "cg_tax_end": float(cg_tax_end),
         "home_sale_legal_fee": float(home_sale_legal_fee),
-
         "special_assessment_amount": float(sa_amount),
         "special_assessment_month": int(sa_month),
-
         "cg_inclusion_policy": str(cg_inclusion_policy),
         "cg_inclusion_threshold": float(cg_inclusion_threshold),
-
         "reg_shelter_enabled": bool(reg_shelter_enabled),
         "reg_initial_room": float(reg_initial_room),
         "reg_annual_room": float(reg_annual_room),
-
         "canadian_compounding": bool(st.session_state.get("canadian_compounding", True)),
         "prop_tax_growth_model": str(st.session_state.get("prop_tax_growth_model", "Hybrid (recommended for Toronto)")),
         "prop_tax_hybrid_addon_pct": float(st.session_state.get("prop_tax_hybrid_addon_pct", 0.5)),
         "investment_tax_mode": str(st.session_state.get("investment_tax_mode", "Pre-tax (no investment taxes)")),
-
         # Phase D: Government Programs & Penalties
         "is_foreign_buyer": bool(st.session_state.get("is_foreign_buyer", False)),
         "hbp_enabled": bool(st.session_state.get("hbp_enabled", False)),
@@ -4517,12 +4886,36 @@ def _build_cfg():
         "mortgage_term_months": int(st.session_state.get("mortgage_term_years", 5) or 5) * 12,
         "ird_rate_drop_pp": _num("ird_rate_drop_pp", 1.5),
     }
-def run_simulation(buyer_ret_pct, renter_ret_pct, apprec_pct, invest_diff, rent_closing, mkt_corr,
-                   force_deterministic=False, mc_seed=None, rate_override_pct=None, rent_inf_override_pct=None,
-                   progress_cb=None, crisis_enabled=False, crisis_year=5, crisis_stock_dd=0.30, crisis_house_dd=0.20,
-                   crisis_duration_months=1, budget_enabled=False, monthly_income=0.0, monthly_nonhousing=0.0,
-                   income_growth_pct=0.0, budget_allow_withdraw=True, param_overrides=None, force_use_volatility=None,
-                   num_sims_override=None, mc_summary_only: bool = False, mc_precomputed_shocks=None):
+
+
+def run_simulation(
+    buyer_ret_pct,
+    renter_ret_pct,
+    apprec_pct,
+    invest_diff,
+    rent_closing,
+    mkt_corr,
+    force_deterministic=False,
+    mc_seed=None,
+    rate_override_pct=None,
+    rent_inf_override_pct=None,
+    progress_cb=None,
+    crisis_enabled=False,
+    crisis_year=5,
+    crisis_stock_dd=0.30,
+    crisis_house_dd=0.20,
+    crisis_duration_months=1,
+    budget_enabled=False,
+    monthly_income=0.0,
+    monthly_nonhousing=0.0,
+    income_growth_pct=0.0,
+    budget_allow_withdraw=True,
+    param_overrides=None,
+    force_use_volatility=None,
+    num_sims_override=None,
+    mc_summary_only: bool = False,
+    mc_precomputed_shocks=None,
+):
     """Thin Streamlit wrapper. Builds per-run config and forwards to rbv.core.engine.run_simulation_core."""
     cfg = _build_cfg()
 
@@ -4548,7 +4941,12 @@ def run_simulation(buyer_ret_pct, renter_ret_pct, apprec_pct, invest_diff, rent_
 
     return run_simulation_core(
         cfg,
-        buyer_ret_pct, renter_ret_pct, apprec_pct, invest_diff, rent_closing, mkt_corr,
+        buyer_ret_pct,
+        renter_ret_pct,
+        apprec_pct,
+        invest_diff,
+        rent_closing,
+        mkt_corr,
         force_deterministic=force_deterministic,
         mc_seed=mc_seed,
         rate_override_pct=rate_override_pct,
@@ -4570,6 +4968,7 @@ def run_simulation(buyer_ret_pct, renter_ret_pct, apprec_pct, invest_diff, rent_
         mc_summary_only=bool(mc_summary_only),
         mc_precomputed_shocks=mc_precomputed_shocks,
     )
+
 
 # --- Execution ---
 
@@ -4608,6 +5007,7 @@ if use_volatility:
 # This overlay keeps progress/ETA visible at all times.
 _rbv_global_progress_ph = st.empty()
 
+
 def _rbv_eta_str_from_seconds(eta_sec):
     try:
         eta_sec = float(eta_sec)
@@ -4623,6 +5023,7 @@ def _rbv_eta_str_from_seconds(eta_sec):
     m = int(eta_sec // 60)
     s = int(eta_sec % 60)
     return f"{m:d}:{s:02d}"
+
 
 def _rbv_global_progress_show(pct, label, eta_sec=None):
     try:
@@ -4649,8 +5050,9 @@ def _rbv_global_progress_show(pct, label, eta_sec=None):
   </div>
 </div>
 ''',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
+
 
 def _rbv_global_progress_clear():
     try:
@@ -4672,9 +5074,11 @@ def _rbv__pct_from_progress_value(v):
         return int(round(vv * 100.0))
     return int(round(max(0.0, min(100.0, vv))))
 
+
 class _RBVProgressProxy:
     def __init__(self, label=None):
         self._label = str(label) if label else "Computing"
+
     def progress(self, value=0, text=None):
         pct = _rbv__pct_from_progress_value(value)
         lab = str(text) if text else self._label
@@ -4685,6 +5089,7 @@ class _RBVProgressProxy:
         except Exception:
             pass
         return self
+
     def empty(self):
         try:
             _rbv_global_progress_clear()
@@ -4692,13 +5097,16 @@ class _RBVProgressProxy:
             pass
         return self
 
+
 # Patch st.progress
 try:
     _RBV_ORIG_ST_PROGRESS = getattr(st, "progress", None)
+
     def _rbv_progress(value=0, text=None):
         p = _RBVProgressProxy(text or "Computing")
         p.progress(value, text=text)
         return p
+
     st.progress = _rbv_progress
 except Exception:
     pass
@@ -4706,7 +5114,9 @@ except Exception:
 # Patch DeltaGenerator.progress (covers placeholder.progress / container.progress)
 try:
     from streamlit.delta_generator import DeltaGenerator as _RBV_DG
+
     _RBV_ORIG_DG_PROGRESS = getattr(_RBV_DG, "progress", None)
+
     def _rbv_dg_progress(self, value=0, text=None):
         pct = _rbv__pct_from_progress_value(value)
         lab = str(text) if text else "Computing"
@@ -4717,6 +5127,7 @@ try:
         except Exception:
             pass
         return self
+
     _RBV_DG.progress = _rbv_dg_progress
 except Exception:
     pass
@@ -4725,6 +5136,8 @@ except Exception:
 # Monte Carlo progress (only when volatility is enabled)
 _mc_status = None
 _mc_t0 = None
+
+
 def _mc_progress_cb(done, total):
     global _mc_status, _mc_t0
     try:
@@ -4743,13 +5156,13 @@ def _mc_progress_cb(done, total):
             if _mc_status is not None:
                 _mc_status.markdown(
                     f"<div style='color:#9A9A9A; font-size:12px; text-align:center; width:100%;'>Simulation {done:,} / {total:,} • ETA: {eta_str}</div>",
-                    unsafe_allow_html=True
+                    unsafe_allow_html=True,
                 )
         else:
             if _mc_status is not None:
                 _mc_status.markdown(
                     f"<div style='color:#9A9A9A; font-size:12px; text-align:center; width:100%;'>Simulation {done:,} / {total:,}</div>",
-                    unsafe_allow_html=True
+                    unsafe_allow_html=True,
                 )
     except Exception:
         pass
@@ -4765,6 +5178,7 @@ if "_core_sim_cache" not in st.session_state:
     st.session_state["_core_sim_cache"] = {}
 if "_core_sim_cache_order" not in st.session_state:
     st.session_state["_core_sim_cache_order"] = []
+
 
 def _rbv_core_sim_cache_key(cfg_obj: dict) -> str:
     try:
@@ -4784,6 +5198,7 @@ def _rbv_core_sim_cache_key(cfg_obj: dict) -> str:
     except Exception:
         return str(time.time())
 
+
 # --- Public-friendly input validation (fails fast with clear errors) ---
 _errs = _rbv_basic_validation_errors()
 if _errs:
@@ -4802,7 +5217,6 @@ if _cached_core is not None:
         pass
 else:
     if use_volatility and int(num_sims) > 1:
-
         _mc_status = st.empty()
         _mc_t0 = time.time()
         _eta0 = None
@@ -4838,7 +5252,9 @@ else:
             _elapsed = max(1e-6, time.time() - _mc_t0)
             _sec_per_sim = _elapsed / max(1, int(num_sims))
             _prev = float(st.session_state.get("_rbv_mc_avg_sec_per_sim", 0.0))
-            st.session_state["_rbv_mc_avg_sec_per_sim"] = (0.7 * _prev + 0.3 * _sec_per_sim) if _prev > 0 else _sec_per_sim
+            st.session_state["_rbv_mc_avg_sec_per_sim"] = (
+                (0.7 * _prev + 0.3 * _sec_per_sim) if _prev > 0 else _sec_per_sim
+            )
             st.session_state["_rbv_perf_main"] = {
                 "source": "compute",
                 "elapsed_sec": float(_elapsed),
@@ -4926,9 +5342,12 @@ try:
 
     # NaN / non-finite guards for public metrics
     _cols_check = [
-        "Buyer Net Worth", "Renter Net Worth",
-        "Buyer PV NW", "Renter PV NW",
-        "Buyer Unrecoverable", "Renter Unrecoverable",
+        "Buyer Net Worth",
+        "Renter Net Worth",
+        "Buyer PV NW",
+        "Renter PV NW",
+        "Buyer Unrecoverable",
+        "Renter Unrecoverable",
     ]
     bad = []
     for c in _cols_check:
@@ -4943,12 +5362,14 @@ try:
         _rbv_diag_add("OK", "No NaN/Inf in key outputs")
         # Guardrail: surface when the engine had to normalize discount_rate units (prevents PV showing as $0)
         if bool(getattr(df, "attrs", {}).get("discount_rate_autonormalized", False)):
-            _rbv_diag_add("WARN", "Discount rate auto-normalized", "PV discount rate looked like percent-points; normalized to fraction.")
+            _rbv_diag_add(
+                "WARN",
+                "Discount rate auto-normalized",
+                "PV discount rate looked like percent-points; normalized to fraction.",
+            )
 
 except Exception as _e:
     _rbv_diag_add("WARN", "Diagnostics runtime issue", str(_e))
-
-
 
 
 # Persist effective seed for sidebar display (and populate seed box when derived)
@@ -4965,12 +5386,14 @@ except Exception:
 # --- Sidebar Export (CSV) ---
 # (Removed in v2_60: redundant with main export.)
 
+
 # --- Verdict banner (v2_61): build badge lines + colors safely (prevents NameError on rerun) ---
 def _rbv_fmt_dollars(v) -> str:
     try:
         return f"${float(v):,.0f}"
     except Exception:
         return "—"
+
 
 # --- Verdict banner breakeven (restore): show required threshold to tie at horizon ---
 def _rbv_verdict_breakeven_msg(cfg_run: dict, winner: str) -> str | None:
@@ -5012,7 +5435,8 @@ def _rbv_verdict_breakeven_msg(cfg_run: dict, winner: str) -> str | None:
         "buyer_ret": buyer_ret_base,
         "renter_ret": renter_ret_base,
         "apprec": apprec_base,
-        "invest_diff": bool(st.session_state.get("invest_surplus_input", True)) and (not bool(st.session_state.get("budget_enabled", False))),
+        "invest_diff": bool(st.session_state.get("invest_surplus_input", True))
+        and (not bool(st.session_state.get("budget_enabled", False))),
         "renter_uses_closing": bool(globals().get("renter_uses_closing_input", True)),
         "corr": float(globals().get("market_corr_input", 0.0)),
         "mc_mode": bool(mc_mode),
@@ -5121,6 +5545,7 @@ def _rbv_verdict_breakeven_msg(cfg_run: dict, winner: str) -> str | None:
     cache[ck] = out
     return out
 
+
 def _rbv_cashout_breakeven_pack(cfg_run: dict, winner: str, fast_mode: bool) -> dict:
     """Breakeven helper for the *after-tax cash-out* banner.
 
@@ -5162,7 +5587,8 @@ def _rbv_cashout_breakeven_pack(cfg_run: dict, winner: str, fast_mode: bool) -> 
         "buyer_ret": buyer_ret_base,
         "renter_ret": renter_ret_base,
         "apprec": apprec_base,
-        "invest_diff": bool(st.session_state.get("invest_surplus_input", True)) and (not bool(st.session_state.get("budget_enabled", False))),
+        "invest_diff": bool(st.session_state.get("invest_surplus_input", True))
+        and (not bool(st.session_state.get("budget_enabled", False))),
         "renter_uses_closing": bool(globals().get("renter_uses_closing_input", True)),
         "corr": float(globals().get("market_corr_input", 0.0)),
         "mc_mode": bool(mc_mode),
@@ -5286,20 +5712,27 @@ def _rbv_cashout_breakeven_pack(cfg_run: dict, winner: str, fast_mode: bool) -> 
             )
         pack["msg_html"] = f"<div style='margin-top:6px; font-size:12px; opacity:0.78; line-height:1.25;'>{msg}</div>"
     else:
-        pack["msg_html"] = "<div style='margin-top:6px; font-size:12px; opacity:0.78; line-height:1.25;'>Breakeven not available for this scenario.</div>"
+        pack["msg_html"] = (
+            "<div style='margin-top:6px; font-size:12px; opacity:0.78; line-height:1.25;'>Breakeven not available for this scenario.</div>"
+        )
 
     try:
         mode_str = "Monte Carlo (median)" if mc_mode else "Deterministic"
         det = [f"<b>Mode:</b> {mode_str}"]
         if mc_mode:
             det.append(f"<b>Bias MC sims:</b> {int(bias_sims):,} (seed: {int(seed_be)})")
-        det.append(f"<b>Current assumptions:</b> appreciation {apprec_base:.2f}%/yr, renter return {renter_ret_base:.2f}%/yr")
-        pack["details_html"] = "<div style='font-size:12px; line-height:1.35; opacity:0.92;'>" + "<br/>".join(det) + "</div>"
+        det.append(
+            f"<b>Current assumptions:</b> appreciation {apprec_base:.2f}%/yr, renter return {renter_ret_base:.2f}%/yr"
+        )
+        pack["details_html"] = (
+            "<div style='font-size:12px; line-height:1.35; opacity:0.92;'>" + "<br/>".join(det) + "</div>"
+        )
     except Exception:
         pack["details_html"] = ""
 
     cache[ck] = pack
     return pack
+
 
 # --- Tax / liquidation context banner ---
 # (Moved into the main verdict banner for clarity)
@@ -5315,7 +5748,7 @@ try:
 
     if _have_pre:
         _diff = _b_end - _r_end
-        _is_buy = (_diff >= 0)
+        _is_buy = _diff >= 0
         _c = "var(--buy)" if _is_buy else "var(--rent)"
         _bg = "var(--buy-bg)" if _is_buy else "var(--rent-bg)"
         _label = "Buying" if _is_buy else "Renting"
@@ -5396,6 +5829,7 @@ try:
 except Exception:
     pass
 
+
 # --- KPI summary values (robust to column naming) ---
 def _df_last(df_, candidates, default=0.0):
     for c in candidates:
@@ -5405,6 +5839,7 @@ def _df_last(df_, candidates, default=0.0):
             except Exception:
                 pass
     return float(default)
+
 
 def _df_mean(df_, candidates, default=0.0):
     for c in candidates:
@@ -5430,15 +5865,16 @@ try:
 except Exception:
     pass
 
-buyer_nw_end   = _df_last(df, ["Buyer Net Worth", "Buyer NW", "Buyer_NW"])
-renter_nw_end  = _df_last(df, ["Renter Net Worth", "Renter NW", "Renter_NW"])
-buyer_pv_end   = _df_last(df, ["Buyer PV NW", "Buyer PV Net Worth", "Buyer PV"])
-renter_pv_end  = _df_last(df, ["Renter PV NW", "Renter PV Net Worth", "Renter PV"])
+buyer_nw_end = _df_last(df, ["Buyer Net Worth", "Buyer NW", "Buyer_NW"])
+renter_nw_end = _df_last(df, ["Renter Net Worth", "Renter NW", "Renter_NW"])
+buyer_pv_end = _df_last(df, ["Buyer PV NW", "Buyer PV Net Worth", "Buyer PV"])
+renter_pv_end = _df_last(df, ["Renter PV NW", "Renter PV Net Worth", "Renter PV"])
 
-avg_buy_monthly  = _df_mean(df, ["Buy Payment", "Buyer Monthly Cost", "Buyer Total Monthly Cost"])
+avg_buy_monthly = _df_mean(df, ["Buy Payment", "Buyer Monthly Cost", "Buyer Total Monthly Cost"])
 avg_rent_monthly = _df_mean(df, ["Rent Payment", "Renter Monthly Cost", "Renter Total Monthly Cost"])
 monthly_gap = avg_rent_monthly - avg_buy_monthly
 renter_saves = avg_buy_monthly - avg_rent_monthly  # >0 means renting is cheaper per month on average
+
 
 def _kpi(title: str, value: str, accent: str, help_text: str | None = None, *, neutral: bool = False):
     """Render a compact KPI card with optional hover help icon (custom dark tooltip)."""
@@ -5461,8 +5897,12 @@ try:
     # Breakeven (first month where Buyer NW >= Renter NW)
     be_year = None
     try:
-        _b_series = pd.to_numeric(df.get("Buyer Net Worth"), errors="coerce") if "Buyer Net Worth" in df.columns else None
-        _r_series = pd.to_numeric(df.get("Renter Net Worth"), errors="coerce") if "Renter Net Worth" in df.columns else None
+        _b_series = (
+            pd.to_numeric(df.get("Buyer Net Worth"), errors="coerce") if "Buyer Net Worth" in df.columns else None
+        )
+        _r_series = (
+            pd.to_numeric(df.get("Renter Net Worth"), errors="coerce") if "Renter Net Worth" in df.columns else None
+        )
         if (_b_series is not None) and (_r_series is not None):
             _d = (_b_series - _r_series).to_numpy()
             _idx = np.where(np.isfinite(_d) & (_d >= 0))[0]
@@ -5538,39 +5978,70 @@ with col_buy:
     st.markdown('<div class="kpi-section-title buy-title">BUYING DETAILS</div>', unsafe_allow_html=True)
     b1, b2 = st.columns(2, gap="small")
     with b1:
-        _kpi("Cash to Close", f"${close_cash:,.0f}", "var(--buy)",
-             "Upfront cash required to buy: down payment + closing costs (transfer tax, legal/closing, inspection, other one-time costs, PST on CMHC premium where applicable).")
+        _kpi(
+            "Cash to Close",
+            f"${close_cash:,.0f}",
+            "var(--buy)",
+            "Upfront cash required to buy: down payment + closing costs (transfer tax, legal/closing, inspection, other one-time costs, PST on CMHC premium where applicable).",
+        )
     with b2:
-        _kpi("Avg Monthly Outflow", f"${avg_buy_monthly:,.0f}", "var(--buy)",
-             "Average monthly cash outflow for the buyer over the horizon (mortgage payment incl. principal + recurring ownership costs). Principal paydown builds equity; see the Irrecoverable Costs tab for pure non-equity costs.")
+        _kpi(
+            "Avg Monthly Outflow",
+            f"${avg_buy_monthly:,.0f}",
+            "var(--buy)",
+            "Average monthly cash outflow for the buyer over the horizon (mortgage payment incl. principal + recurring ownership costs). Principal paydown builds equity; see the Irrecoverable Costs tab for pure non-equity costs.",
+        )
 
     b3, b4 = st.columns(2, gap="small")
     with b3:
-        _kpi("Total NW (Horizon)", f"${buyer_nw_end:,.0f}", "var(--buy)",
-             "Buyer net worth at the end of the horizon (home equity + invested portfolio).")
+        _kpi(
+            "Total NW (Horizon)",
+            f"${buyer_nw_end:,.0f}",
+            "var(--buy)",
+            "Buyer net worth at the end of the horizon (home equity + invested portfolio).",
+        )
     with b4:
-        _kpi("PV NW", f"${buyer_pv_end:,.0f}", "var(--buy)",
-             "Present value of buyer net worth, discounting future dollars by the PV (discount) rate.")
+        _kpi(
+            "PV NW",
+            f"${buyer_pv_end:,.0f}",
+            "var(--buy)",
+            "Present value of buyer net worth, discounting future dollars by the PV (discount) rate.",
+        )
 
 with col_rent:
     st.markdown('<div class="kpi-section-title rent-title">RENTING DETAILS</div>', unsafe_allow_html=True)
     r1, r2 = st.columns(2, gap="small")
     with r1:
-        _kpi("Avg Monthly Outflow", f"${avg_rent_monthly:,.0f}", "var(--rent)",
-             "Average monthly cash outflow for the renter over the horizon (rent + renter costs, if any).")
+        _kpi(
+            "Avg Monthly Outflow",
+            f"${avg_rent_monthly:,.0f}",
+            "var(--rent)",
+            "Average monthly cash outflow for the renter over the horizon (rent + renter costs, if any).",
+        )
     with r2:
         label = "Renter Saves" if renter_saves > 0 else "Buyer Saves"
         saves = abs(renter_saves)
-        _kpi(label, f"${saves:,.0f}/mo", "var(--rent)" if renter_saves > 0 else "var(--buy)",
-             "Average monthly advantage vs the other option (positive means renting is cheaper on average).")
+        _kpi(
+            label,
+            f"${saves:,.0f}/mo",
+            "var(--rent)" if renter_saves > 0 else "var(--buy)",
+            "Average monthly advantage vs the other option (positive means renting is cheaper on average).",
+        )
     r3, r4 = st.columns(2, gap="small")
     with r3:
-        _kpi("Total NW (Horizon)", f"${renter_nw_end:,.0f}", "var(--rent)",
-             "Renter net worth at the end of the horizon (invested portfolio).")
+        _kpi(
+            "Total NW (Horizon)",
+            f"${renter_nw_end:,.0f}",
+            "var(--rent)",
+            "Renter net worth at the end of the horizon (invested portfolio).",
+        )
     with r4:
-        _kpi("PV NW", f"${renter_pv_end:,.0f}", "var(--rent)",
-             "Present value of renter net worth, discounting future dollars by the PV (discount) rate.")
-
+        _kpi(
+            "PV NW",
+            f"${renter_pv_end:,.0f}",
+            "var(--rent)",
+            "Present value of renter net worth, discounting future dollars by the PV (discount) rate.",
+        )
 
 
 def _fmt_number(x):
@@ -5580,7 +6051,6 @@ def _fmt_number(x):
         return str(x)
 
 
-
 def _fmt_money(x, decimals=0, prefix="$"):
     """Format numbers as currency for UI tables/cards. Returns em dash for missing values."""
     try:
@@ -5588,6 +6058,7 @@ def _fmt_money(x, decimals=0, prefix="$"):
             return "—"
         # Handle pandas/np NaN
         import math
+
         if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
             return "—"
         # Convert numpy scalars
@@ -5605,6 +6076,7 @@ def _fmt_money(x, decimals=0, prefix="$"):
     except Exception:
         return "—"
 
+
 # --- Winner badge + "what changed" summary (results header) ---
 try:
     # Winner badge based on final nominal Δ NW
@@ -5612,22 +6084,26 @@ try:
     _final_buy = float(_final_row.get("Buyer Net Worth", np.nan))
     _final_rent = float(_final_row.get("Renter Net Worth", np.nan))
 
-
     # What-changed mini summary (trust builder)
     _changes = []
     try:
         if rent_control_enabled:
-            _changes.append(f"Rent cap enabled (max {rent_control_cap*100:.2f}%)")
+            _changes.append(f"Rent cap enabled (max {rent_control_cap * 100:.2f}%)")
     except Exception:
         pass
     try:
         if rate_mode != "Fixed":
-            _changes.append(f"Mortgage renewals: every {int(rate_reset_years)}y" + (f", step {rate_reset_step_pp:+.2f} pp" if abs(rate_reset_step_pp) > 1e-9 else ""))
+            _changes.append(
+                f"Mortgage renewals: every {int(rate_reset_years)}y"
+                + (f", step {rate_reset_step_pp:+.2f} pp" if abs(rate_reset_step_pp) > 1e-9 else "")
+            )
     except Exception:
         pass
     try:
         if rate_shock_enabled:
-            _changes.append(f"Rate shock: +{rate_shock_pp:.2f} pp from year {rate_shock_start_year} for {rate_shock_duration_years}y")
+            _changes.append(
+                f"Rate shock: +{rate_shock_pp:.2f} pp from year {rate_shock_start_year} for {rate_shock_duration_years}y"
+            )
     except Exception:
         pass
     try:
@@ -5682,7 +6158,7 @@ try:
 
             # Render as simple key/value rows (no headers, no row numbers).
             for _label, _val in _items:
-                _is_total = (str(_label).lower().strip() == "total cash to close")
+                _is_total = str(_label).lower().strip() == "total cash to close"
                 st.markdown(
                     f"<div class=\"rbv-kv-row{(' rbv-kv-total' if _is_total else '')}\">"
                     f"<div class=\"rbv-kv-key\">{_label}</div>"
@@ -5705,7 +6181,7 @@ try:
                         unsafe_allow_html=True,
                     )
                     st.caption(
-                        f"Premium rate: {_cmhc_r*100:.2f}% at LTV {_ltv*100:.2f}%. The premium is typically added to the mortgage principal (so it's repaid over time in the monthly payment). PST, if applicable, is paid at closing."
+                        f"Premium rate: {_cmhc_r * 100:.2f}% at LTV {_ltv * 100:.2f}%. The premium is typically added to the mortgage principal (so it's repaid over time in the monthly payment). PST, if applicable, is paid at closing."
                     )
                     if _mort > 0:
                         st.caption(f"Insured mortgage principal (loan + premium): {_fmt_money(_mort)}")
@@ -5727,7 +6203,6 @@ try:
 except Exception:
     # Never block the app if the badge fails
     pass
-
 
 
 # -----------------------------
@@ -5792,7 +6267,9 @@ try:
             pass
 
         with st.expander("🧾 Effective inputs used by the engine (debug)", expanded=False):
-            st.caption(f"Fingerprint: `{_fp}` — use this to confirm you're running the *exact same* scenario/config across versions.")
+            st.caption(
+                f"Fingerprint: `{_fp}` — use this to confirm you're running the *exact same* scenario/config across versions."
+            )
             if _warn:
                 st.warning("Potential unit issues detected:\n" + "\n".join([f"- {w}" for w in _warn]))
             st.json(_snap)
@@ -5805,7 +6282,6 @@ try:
             )
 except Exception:
     pass
-
 
 
 def render_fin_table(dframe: pd.DataFrame, index_name: str | None = None, table_key: str = "table") -> str:
@@ -5856,7 +6332,9 @@ def render_fin_table(dframe: pd.DataFrame, index_name: str | None = None, table_
 
             def _to_float(val):
                 try:
-                    if isinstance(val, (int, float, np.integer, np.floating)) and not (isinstance(val, float) and np.isnan(val)):
+                    if isinstance(val, (int, float, np.integer, np.floating)) and not (
+                        isinstance(val, float) and np.isnan(val)
+                    ):
                         return float(val)
                     if isinstance(val, str):
                         s = val.replace("$", "").replace(",", "").strip()
@@ -5897,9 +6375,9 @@ def render_fin_table(dframe: pd.DataFrame, index_name: str | None = None, table_
                 if delta_num is not None:
                     cls.append("delta")
                     if delta_num > 0:
-                        cls.append("pos")   # Buyer ahead
+                        cls.append("pos")  # Buyer ahead
                     elif delta_num < 0:
-                        cls.append("neg")   # Renter ahead
+                        cls.append("neg")  # Renter ahead
                     else:
                         cls.append("zero")
                         style_attr = ""
@@ -5918,7 +6396,11 @@ def render_fin_table(dframe: pd.DataFrame, index_name: str | None = None, table_
                     cls.append("num")
                 else:
                     # For delta columns, remove the minus sign and let color indicate direction
-                    txt = _fmt_money(abs(delta_num)) if (is_delta_col and delta_num is not None) else (_fmt_money(abs(v)) if is_delta_col else _fmt_money(v))
+                    txt = (
+                        _fmt_money(abs(delta_num))
+                        if (is_delta_col and delta_num is not None)
+                        else (_fmt_money(abs(v)) if is_delta_col else _fmt_money(v))
+                    )
                     cls.append("num")
             else:
                 txt = html.escape(str(v))
@@ -5939,7 +6421,6 @@ def render_fin_table(dframe: pd.DataFrame, index_name: str | None = None, table_
         f'  </div>'
         f'</div>'
     )
-
 
 
 # --- Optional Liquidation View (after-tax "cash in hand" at horizon) ---
@@ -6083,7 +6564,6 @@ if tab == _TAB_NET:
         * **Narrow Shading:** Means the outcome is more predictable.
         """)
 
-
     # Progress area for long computations in this tab (heatmap, etc.)
     _t1_longrun_bar = st.empty()
     _t1_longrun_status = st.empty()
@@ -6100,15 +6580,49 @@ if tab == _TAB_NET:
     x = df['Month'] / 12.0
 
     # Graphs - Dark Theme Optimized
-    fig.add_trace(go.Scatter(x=x, y=df['Buyer Net Worth'], name="Buying", mode='lines', line=dict(color=BUY_COLOR, width=2)))
-    fig.add_trace(go.Scatter(x=x, y=df['Renter Net Worth'], name="Renting", mode='lines', line=dict(color=RENT_COLOR, width=2)))
+    fig.add_trace(
+        go.Scatter(x=x, y=df['Buyer Net Worth'], name="Buying", mode='lines', line=dict(color=BUY_COLOR, width=2))
+    )
+    fig.add_trace(
+        go.Scatter(x=x, y=df['Renter Net Worth'], name="Renting", mode='lines', line=dict(color=RENT_COLOR, width=2))
+    )
 
     if use_volatility:
         # VIBRANT COLORS (Opacity 0.3)
-        fig.add_trace(go.Scatter(x=x, y=df['Buyer NW High'], name="Buyer High", mode='lines', line=dict(width=0), showlegend=False))
-        fig.add_trace(go.Scatter(x=x, y=df['Buyer NW Low'], name="Buyer Low", mode='lines', line=dict(width=0), fill='tonexty', fillcolor=_rbv_rgba(BUY_COLOR, 0.20), showlegend=False))
-        fig.add_trace(go.Scatter(x=x, y=df['Renter NW High'], name="Renter High", mode='lines', line=dict(width=0), showlegend=False))
-        fig.add_trace(go.Scatter(x=x, y=df['Renter NW Low'], name="Renter Low", mode='lines', line=dict(width=0), fill='tonexty', fillcolor=_rbv_rgba(RENT_COLOR, 0.20), showlegend=False))
+        fig.add_trace(
+            go.Scatter(
+                x=x, y=df['Buyer NW High'], name="Buyer High", mode='lines', line=dict(width=0), showlegend=False
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=x,
+                y=df['Buyer NW Low'],
+                name="Buyer Low",
+                mode='lines',
+                line=dict(width=0),
+                fill='tonexty',
+                fillcolor=_rbv_rgba(BUY_COLOR, 0.20),
+                showlegend=False,
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=x, y=df['Renter NW High'], name="Renter High", mode='lines', line=dict(width=0), showlegend=False
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=x,
+                y=df['Renter NW Low'],
+                name="Renter Low",
+                mode='lines',
+                line=dict(width=0),
+                fill='tonexty',
+                fillcolor=_rbv_rgba(RENT_COLOR, 0.20),
+                showlegend=False,
+            )
+        )
 
     # Optional overlays: negative-region shading + breakeven marker (Δ crosses 0)
     try:
@@ -6129,8 +6643,13 @@ if tab == _TAB_NET:
                     _x0 = float(np.nanmin(pd.to_numeric(x, errors="coerce")))
                     _x1 = float(np.nanmax(pd.to_numeric(x, errors="coerce")))
                     fig.add_shape(
-                        type="rect", xref="x", yref="y",
-                        x0=_x0, x1=_x1, y0=_ymin, y1=0,
+                        type="rect",
+                        xref="x",
+                        yref="y",
+                        x0=_x0,
+                        x1=_x1,
+                        y0=_ymin,
+                        y1=0,
                         fillcolor="rgba(255,255,255,0.04)",
                         line_width=0,
                         layer="below",
@@ -6140,34 +6659,47 @@ if tab == _TAB_NET:
 
     try:
         if bool(locals().get("show_be_marker", False)):
-            _d = (pd.to_numeric(df.get("Buyer Net Worth"), errors="coerce") - pd.to_numeric(df.get("Renter Net Worth"), errors="coerce")).to_numpy()
+            _d = (
+                pd.to_numeric(df.get("Buyer Net Worth"), errors="coerce")
+                - pd.to_numeric(df.get("Renter Net Worth"), errors="coerce")
+            ).to_numpy()
             _x = pd.to_numeric(x, errors="coerce").to_numpy() if hasattr(x, "to_numpy") else np.asarray(x, dtype=float)
             _be = None
             if _d.size and _x.size:
                 # Find first sign change (including crossing through 0) and linearly interpolate.
                 for i in range(1, min(len(_d), len(_x))):
-                    a = _d[i-1]; b = _d[i]
+                    a = _d[i - 1]
+                    b = _d[i]
                     if not (np.isfinite(a) and np.isfinite(b)):
                         continue
-                    if (a == 0) and np.isfinite(_x[i-1]):
-                        _be = float(_x[i-1]); break
+                    if (a == 0) and np.isfinite(_x[i - 1]):
+                        _be = float(_x[i - 1])
+                        break
                     if (a < 0 and b >= 0) or (a > 0 and b <= 0):
                         denom = float(b - a)
                         if denom == 0:
-                            _be = float(_x[i]); break
+                            _be = float(_x[i])
+                            break
                         t = float(-a) / denom
                         t = 0.0 if t < 0 else (1.0 if t > 1 else t)
-                        _be = float(_x[i-1] + t * (_x[i] - _x[i-1]))
+                        _be = float(_x[i - 1] + t * (_x[i] - _x[i - 1]))
                         break
             if _be is not None and np.isfinite(_be):
                 fig.add_shape(
-                    type="line", xref="x", yref="paper",
-                    x0=_be, x1=_be, y0=0, y1=1,
+                    type="line",
+                    xref="x",
+                    yref="paper",
+                    x0=_be,
+                    x1=_be,
+                    y0=0,
+                    y1=1,
                     line=dict(color="rgba(255,255,255,0.55)", width=1, dash="dot"),
                     layer="above",
                 )
                 fig.add_annotation(
-                    x=_be, y=1.02, yref="paper",
+                    x=_be,
+                    y=1.02,
+                    yref="paper",
                     text=f"Breakeven ~{_be:.1f}y",
                     showarrow=False,
                     font=dict(size=11, color="rgba(241,241,243,0.86)"),
@@ -6187,9 +6719,12 @@ if tab == _TAB_NET:
         plot_bgcolor='rgba(0,0,0,0)',
         hovermode="x unified",
         height=400,
-        margin=dict(l=0,r=0,t=10,b=0),
+        margin=dict(l=0, r=0, t=10, b=0),
         legend=dict(orientation="h", y=1.1, x=0.5, xanchor="center", font=dict(color="#FFFFFF")),
-        font=dict(family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", color="rgba(241,241,243,0.92)")
+        font=dict(
+            family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+            color="rgba(241,241,243,0.92)",
+        ),
     )
     # Explicitly disable Plotly spikes/cursor line on hover.
     fig.update_xaxes(
@@ -6199,9 +6734,13 @@ if tab == _TAB_NET:
     fig.update_yaxes(tickprefix="$", tickformat=",", gridcolor="rgba(255,255,255,0.14)")
     st.plotly_chart(_rbv_apply_plotly_theme(fig, height=400), width="stretch")
     if renter_uses_closing_input:
-        st.caption("Note: Both sides start with the same cash. The buyer spends the closing costs; the renter invests them. They are counted once.")
+        st.caption(
+            "Note: Both sides start with the same cash. The buyer spends the closing costs; the renter invests them. They are counted once."
+        )
     else:
-        st.caption("Note: Closing costs are subtracted from the buyer's net worth, and the renter does not invest that money.")
+        st.caption(
+            "Note: Closing costs are subtracted from the buyer's net worth, and the renter does not invest that money."
+        )
 
     try:
         _rbv_render_compare_preview()
@@ -6214,23 +6753,29 @@ if tab == _TAB_NET:
 
     # Δ columns (direction shown by color; magnitude shown without minus sign)
     # NOTE: Keep the *sign* in the underlying values so color coding works reliably.
-    data["Δ"] = pd.to_numeric(data["Buyer Net Worth"], errors="coerce") - pd.to_numeric(data["Renter Net Worth"], errors="coerce")
-    data["PV Δ"] = pd.to_numeric(data["Buyer PV NW"], errors="coerce") - pd.to_numeric(data["Renter PV NW"], errors="coerce")
+    data["Δ"] = pd.to_numeric(data["Buyer Net Worth"], errors="coerce") - pd.to_numeric(
+        data["Renter Net Worth"], errors="coerce"
+    )
+    data["PV Δ"] = pd.to_numeric(data["Buyer PV NW"], errors="coerce") - pd.to_numeric(
+        data["Renter PV NW"], errors="coerce"
+    )
 
     # Use short column names for a tighter layout
-    data = data.rename(columns={
-        "Buyer Net Worth": "Buyer NW",
-        "Renter Net Worth": "Renter NW",
-        "Buyer PV NW": "Buyer PV NW",
-        "Renter PV NW": "Renter PV NW",
-    })
+    data = data.rename(
+        columns={
+            "Buyer Net Worth": "Buyer NW",
+            "Renter Net Worth": "Renter NW",
+            "Buyer PV NW": "Buyer PV NW",
+            "Renter PV NW": "Renter PV NW",
+        }
+    )
 
     cols = ["Buyer NW", "Renter NW", "Δ", "Buyer PV NW", "Renter PV NW", "PV Δ"]
 
     table_df = data.set_index('Year' if view == "Yearly" else 'Month')[cols]
     st.markdown(
-        render_fin_table(table_df, index_name=("Year" if view=="Yearly" else "Month"), table_key="nw_table"),
-        unsafe_allow_html=True
+        render_fin_table(table_df, index_name=("Year" if view == "Yearly" else "Month"), table_key="nw_table"),
+        unsafe_allow_html=True,
     )
 
     st.markdown("### 🗺️ Breakeven Heatmap")
@@ -6280,7 +6825,7 @@ if tab == _TAB_NET:
 
         grid_size_base = int(st.session_state.get("hm_grid_size", BALANCED_HM_GRID_DEFAULT))
         is_det_hm = not is_mc_hm
-        is_mcmean_hm = ("MC mean" in str(hm_metric))
+        is_mcmean_hm = "MC mean" in str(hm_metric)
 
         # In Public Mode we bump grid resolution for deterministic metrics aggressively (very fast),
         # and for MC-mean delta metrics moderately (to keep runtime sane).
@@ -6305,8 +6850,13 @@ if tab == _TAB_NET:
         mc_sims = int(st.session_state.get("hm_mc_sims", BALANCED_HM_MC_SIMS_DEFAULT)) if is_mc_hm else None
         if is_mc_hm:
             st.caption(f"Heatmap Monte Carlo sims (shared across grid): **{mc_sims:,}**")
-            if float(st.session_state.get("ret_std_pct", 0.0) or 0.0) == 0.0 and float(st.session_state.get("apprec_std_pct", 0.0) or 0.0) == 0.0:
-                st.caption("Note: Volatility is currently 0%, so the MC heatmap will effectively behave deterministically.")
+            if (
+                float(st.session_state.get("ret_std_pct", 0.0) or 0.0) == 0.0
+                and float(st.session_state.get("apprec_std_pct", 0.0) or 0.0) == 0.0
+            ):
+                st.caption(
+                    "Note: Volatility is currently 0%, so the MC heatmap will effectively behave deterministically."
+                )
         # Grid ranges (in %)
         app_vals = np.linspace(-2.0, 8.0, grid_size)
         rent_vals = np.linspace(float(y_lo), float(y_hi), grid_size)
@@ -6353,8 +6903,11 @@ if tab == _TAB_NET:
                 cfg_det["apprec_std"] = 0.0
 
                 app_vals_eff = np.asarray(app_vals, dtype=float)
-                rent_vals_eff = (np.asarray([_rent_inf_eff(float(r)) for r in rent_vals], dtype=float)
-                              if hm_y_axis == 'rent_inf' else np.asarray(rent_vals, dtype=float))
+                rent_vals_eff = (
+                    np.asarray([_rent_inf_eff(float(r)) for r in rent_vals], dtype=float)
+                    if hm_y_axis == 'rent_inf'
+                    else np.asarray(rent_vals, dtype=float)
+                )
 
                 try:
                     st.session_state.pop("_rbv_last_heatmap_adaptive", None)
@@ -6385,14 +6938,17 @@ if tab == _TAB_NET:
             cfg_hm = _build_cfg()
 
             app_vals_eff = np.asarray(app_vals, dtype=float)
-            rent_vals_eff = (np.asarray([_rent_inf_eff(float(r)) for r in rent_vals], dtype=float)
-                              if hm_y_axis == 'rent_inf' else np.asarray(rent_vals, dtype=float))
+            rent_vals_eff = (
+                np.asarray([_rent_inf_eff(float(r)) for r in rent_vals], dtype=float)
+                if hm_y_axis == 'rent_inf'
+                else np.asarray(rent_vals, dtype=float)
+            )
 
             target_sims = int(sims_cell or 0)
             if target_sims <= 0:
                 return Z, app_vals, rent_vals
 
-            is_win = ("Win" in metric_label)
+            is_win = "Win" in metric_label
 
             # Performance + correctness hardening:
             # If both volatilities are 0, Monte Carlo metrics collapse to deterministic outcomes.
@@ -6526,7 +7082,7 @@ if tab == _TAB_NET:
                 float(mkt_corr),
                 num_sims=int(target_sims),
                 mc_seed=base_seed,
-                    y_axis=str(hm_y_axis),
+                y_axis=str(hm_y_axis),
                 rate_override_pct=float(base_rate) if base_rate is not None else None,
                 progress_cb=progress_cb,
                 **st.session_state.get('_rbv_extra_engine_kwargs', extra_engine_kwargs),
@@ -6535,6 +7091,7 @@ if tab == _TAB_NET:
             if "Expected PV" in metric_label:
                 return pvZ, app_vals, rent_vals
             return dZ, app_vals, rent_vals
+
         rent_cap_enabled_local = bool(rent_control_enabled)
         rent_cap_value_local = rent_control_cap
 
@@ -6551,7 +7108,9 @@ if tab == _TAB_NET:
 
             payload = {
                 "cfg": cfg_sig,
-                "extra_engine_kwargs": dict(st.session_state.get('_rbv_extra_engine_kwargs', extra_engine_kwargs) or {}),
+                "extra_engine_kwargs": dict(
+                    st.session_state.get('_rbv_extra_engine_kwargs', extra_engine_kwargs) or {}
+                ),
                 "metric": str(hm_metric),
                 "axis": str(hm_y_axis),
                 "grid": int(grid_size),
@@ -6580,14 +7139,19 @@ if tab == _TAB_NET:
         except Exception:
             hm_seed = None
 
-
         hm_key = (
-            hm_metric, str(hm_y_axis), int(grid_size),
+            hm_metric,
+            str(hm_y_axis),
+            int(grid_size),
             int(mc_sims) if (mc_sims is not None and int(mc_sims) > 0) else None,
             int(hm_seed) if (hm_seed is not None) else None,
-            float(st.session_state.buyer_ret), float(st.session_state.renter_ret),
-            bool(invest_surplus_input), bool(renter_uses_closing_input),
-            float(market_corr_input), float(rate), float(rent_inf),
+            float(st.session_state.buyer_ret),
+            float(st.session_state.renter_ret),
+            bool(invest_surplus_input),
+            bool(renter_uses_closing_input),
+            float(market_corr_input),
+            float(rate),
+            float(rent_inf),
             bool(rent_cap_enabled_local),
             float(rent_cap_value_local) if rent_cap_value_local is not None else None,
             str(hm_sig),
@@ -6671,7 +7235,6 @@ if tab == _TAB_NET:
                 except Exception:
                     _eta0 = None
 
-
                 hm_mode_label = "Balanced"
                 try:
                     hm_overlay_label = f"Heatmap ({hm_mode_label}, {int(grid_size)}×{int(grid_size)})"
@@ -6709,7 +7272,7 @@ if tab == _TAB_NET:
                             f"<div style='color:#9A9A9A; font-size:12px; text-align:center; width:100%;'>"
                             f"Cell {done:,} / {total:,} • Remaining: {remaining:,} • ETA: {eta_str}"
                             f"</div>",
-                            unsafe_allow_html=True
+                            unsafe_allow_html=True,
                         )
                         # Global overlay (visible even when scrolled)
                         try:
@@ -6721,11 +7284,19 @@ if tab == _TAB_NET:
 
                 try:
                     Z, _app, _rent = _compute_heatmap(
-                        hm_metric, grid_size, mc_sims,
-                        st.session_state.buyer_ret, st.session_state.renter_ret, invest_surplus_input, renter_uses_closing_input,
-                        market_corr_input, rate, rent_inf,
-                        rent_cap_enabled_local, rent_cap_value_local,
-                        progress_cb=_cb
+                        hm_metric,
+                        grid_size,
+                        mc_sims,
+                        st.session_state.buyer_ret,
+                        st.session_state.renter_ret,
+                        invest_surplus_input,
+                        renter_uses_closing_input,
+                        market_corr_input,
+                        rate,
+                        rent_inf,
+                        rent_cap_enabled_local,
+                        rent_cap_value_local,
+                        progress_cb=_cb,
                     )
                 finally:
                     try:
@@ -6738,7 +7309,9 @@ if tab == _TAB_NET:
                 _elapsed = max(1e-6, time.time() - t0)
                 _sec_per_cell = _elapsed / max(1, int(total_cells))
                 _prev = float(st.session_state.get("_rbv_hm_avg_sec_per_cell", 0.0))
-                st.session_state["_rbv_hm_avg_sec_per_cell"] = (0.7 * _prev + 0.3 * _sec_per_cell) if _prev > 0 else _sec_per_cell
+                st.session_state["_rbv_hm_avg_sec_per_cell"] = (
+                    (0.7 * _prev + 0.3 * _sec_per_cell) if _prev > 0 else _sec_per_cell
+                )
                 st.session_state["_rbv_perf_heatmap"] = {
                     "source": "compute",
                     "metric": str(hm_metric),
@@ -6789,7 +7362,11 @@ if tab == _TAB_NET:
             # Adaptive heatmap refinement info (Phase 4): surfaced in diagnostics for transparency
             try:
                 _hm_ad = st.session_state.get("_rbv_last_heatmap_adaptive")
-                if isinstance(_hm_ad, dict) and (str(_hm_ad.get("metric", "")) == str(hm_metric)) and ("Win" in str(_hm_ad.get("metric", ""))):
+                if (
+                    isinstance(_hm_ad, dict)
+                    and (str(_hm_ad.get("metric", "")) == str(hm_metric))
+                    and ("Win" in str(_hm_ad.get("metric", "")))
+                ):
                     _rbv_diag_add(
                         "OK",
                         "Adaptive heatmap refinement",
@@ -6804,7 +7381,7 @@ if tab == _TAB_NET:
             else:
                 frac_bad = 1.0 - (float(np.count_nonzero(valid)) / float(Z.size))
                 if frac_bad > 0.0:
-                    _rbv_diag_add("WARN", "Heatmap contains NaN/Inf cells", f"{frac_bad*100.0:.1f}% invalid")
+                    _rbv_diag_add("WARN", "Heatmap contains NaN/Inf cells", f"{frac_bad * 100.0:.1f}% invalid")
                 else:
                     _rbv_diag_add("OK", "Heatmap finite cells", "100% valid")
 
@@ -6819,7 +7396,9 @@ if tab == _TAB_NET:
 
                 # Diagonal monotonicity sanity: as both appreciation and rent inflation rise together,
                 # the buyer advantage should generally increase (small MC noise tolerated).
-                _is_mc_metric = ("Monte Carlo" in str(hm_metric)) or ("MC" in str(hm_metric)) or ("Win %" in str(hm_metric))
+                _is_mc_metric = (
+                    ("Monte Carlo" in str(hm_metric)) or ("MC" in str(hm_metric)) or ("Win %" in str(hm_metric))
+                )
                 if (not _is_mc_metric) and Z.shape[0] == Z.shape[1]:
                     d = np.diag(Z)
                     if np.isfinite(d).all() and (len(d) >= 3):
@@ -6829,7 +7408,9 @@ if tab == _TAB_NET:
                         if n_viol == 0:
                             _rbv_diag_add("OK", "Heatmap diagonal monotonicity", "No decreases detected")
                         else:
-                            _rbv_diag_add("WARN", "Heatmap diagonal monotonicity", f"{n_viol} decreases (tolerance={eps})")
+                            _rbv_diag_add(
+                                "WARN", "Heatmap diagonal monotonicity", f"{n_viol} decreases (tolerance={eps})"
+                            )
         except Exception:
             pass
         # Colors (fixed Fintech theme)
@@ -6876,45 +7457,54 @@ if tab == _TAB_NET:
                 hm_zmin = None
                 hm_zmax = None
 
-
         # Visual smoothing: MC heatmaps benefit from interpolation for readability.
         # This does NOT change the computed grid values—only how Plotly renders between cells.
-        hm_zsmooth = "best" if (hm_visual_smooth and (("Monte Carlo" in hm_metric) or ("MC mean" in hm_metric))) else False
+        hm_zsmooth = (
+            "best" if (hm_visual_smooth and (("Monte Carlo" in hm_metric) or ("MC mean" in hm_metric))) else False
+        )
 
         fig_hm = go.Figure()
 
-        fig_hm.add_trace(go.Heatmap(
-            z=Z,
-            x=_app,
-            y=_rent,
-            colorscale=[[0, low_c], [0.5, mid_c], [1, high_c]],
-            zsmooth=hm_zsmooth,
-            zmin=hm_zmin,
-            zmax=hm_zmax,
-            zmid=hm_zmid,
-            colorbar=dict(
-                title=dict(text=cb_title, font=dict(color="#94a3b8")),
-                tickprefix=cb_tickprefix,
-                tickformat=cb_tickformat,
-                tickfont=dict(color="#94a3b8"),
-                outlinewidth=0
-            ),
-            hovertemplate="Apprec: %{x:.2f}%<br>" + hm_y_hover + ": %{y:.2f}%<br>Value: " + hover_value_fmt + "<extra></extra>"
-        ))
-
-        # Breakeven contour (line only) for currency deltas
-        if "Win %" not in hm_metric:
-            fig_hm.add_trace(go.Contour(
+        fig_hm.add_trace(
+            go.Heatmap(
                 z=Z,
                 x=_app,
                 y=_rent,
-                contours=dict(start=0, end=0, size=1, coloring="none"),
-                line=dict(color="rgba(255,255,255,0.85)", width=2, dash="dot"),
-                showscale=False,
-                hoverinfo="skip",
-                name="Breakeven",
-                showlegend=False,
-            ))
+                colorscale=[[0, low_c], [0.5, mid_c], [1, high_c]],
+                zsmooth=hm_zsmooth,
+                zmin=hm_zmin,
+                zmax=hm_zmax,
+                zmid=hm_zmid,
+                colorbar=dict(
+                    title=dict(text=cb_title, font=dict(color="#94a3b8")),
+                    tickprefix=cb_tickprefix,
+                    tickformat=cb_tickformat,
+                    tickfont=dict(color="#94a3b8"),
+                    outlinewidth=0,
+                ),
+                hovertemplate="Apprec: %{x:.2f}%<br>"
+                + hm_y_hover
+                + ": %{y:.2f}%<br>Value: "
+                + hover_value_fmt
+                + "<extra></extra>",
+            )
+        )
+
+        # Breakeven contour (line only) for currency deltas
+        if "Win %" not in hm_metric:
+            fig_hm.add_trace(
+                go.Contour(
+                    z=Z,
+                    x=_app,
+                    y=_rent,
+                    contours=dict(start=0, end=0, size=1, coloring="none"),
+                    line=dict(color="rgba(255,255,255,0.85)", width=2, dash="dot"),
+                    showscale=False,
+                    hoverinfo="skip",
+                    name="Breakeven",
+                    showlegend=False,
+                )
+            )
 
             # Label near closest-to-zero point
             try:
@@ -6924,37 +7514,39 @@ if tab == _TAB_NET:
                     y0 = float(_rent[idx[0]])
                     x0 = float(_app[idx[1]])
                     fig_hm.add_annotation(
-                        x=x0, y=y0,
+                        x=x0,
+                        y=y0,
                         text="Breakeven",
                         showarrow=True,
                         arrowhead=2,
-                        ax=30, ay=-30,
+                        ax=30,
+                        ay=-30,
                         bgcolor="rgba(16,16,18,0.90)",
                         bordercolor="rgba(255,255,255,0.35)",
                         borderwidth=1,
-                        font=dict(color="#E2E8F0", size=12)
+                        font=dict(color="#E2E8F0", size=12),
                     )
             except Exception:
                 pass
 
-
         else:
             # Win% breakeven (50%) contour line for Monte Carlo win-rate views
             try:
-                fig_hm.add_trace(go.Contour(
-                    z=Z,
-                    x=_app,
-                    y=_rent,
-                    contours=dict(start=50, end=50, size=1, coloring="none"),
-                    line=dict(color="rgba(255,255,255,0.75)", width=2, dash="dot"),
-                    showscale=False,
-                    hoverinfo="skip",
-                    name="Win% breakeven",
-                    showlegend=False,
-                ))
+                fig_hm.add_trace(
+                    go.Contour(
+                        z=Z,
+                        x=_app,
+                        y=_rent,
+                        contours=dict(start=50, end=50, size=1, coloring="none"),
+                        line=dict(color="rgba(255,255,255,0.75)", width=2, dash="dot"),
+                        showscale=False,
+                        hoverinfo="skip",
+                        name="Win% breakeven",
+                        showlegend=False,
+                    )
+                )
             except Exception:
                 pass
-
 
         # Base-case marker (current inputs) to orient the user on the grid
         try:
@@ -6965,14 +7557,16 @@ if tab == _TAB_NET:
             else:
                 _base_y = float(st.session_state.get("rent_inf", 3.0) or 3.0)
                 _base_y_lbl = "Rent inflation"
-            fig_hm.add_trace(go.Scatter(
-                x=[_base_x],
-                y=[_base_y],
-                mode="markers",
-                marker=dict(size=10, symbol="x", color="rgba(255,255,255,0.95)"),
-                hovertemplate=f"Base case<br>Apprec: {_base_x:.2f}%<br>{_base_y_lbl}: {_base_y:.2f}%<extra></extra>",
-                showlegend=False,
-            ))
+            fig_hm.add_trace(
+                go.Scatter(
+                    x=[_base_x],
+                    y=[_base_y],
+                    mode="markers",
+                    marker=dict(size=10, symbol="x", color="rgba(255,255,255,0.95)"),
+                    hovertemplate=f"Base case<br>Apprec: {_base_x:.2f}%<br>{_base_y_lbl}: {_base_y:.2f}%<extra></extra>",
+                    showlegend=False,
+                )
+            )
         except Exception:
             pass
 
@@ -6981,7 +7575,10 @@ if tab == _TAB_NET:
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             margin=dict(l=40, r=20, t=20, b=40),
-            font=dict(color="#E2E8F0", family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"),
+            font=dict(
+                color="#E2E8F0",
+                family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+            ),
         )
 
         fig_hm.update_xaxes(title="Home Appreciation (%)", showgrid=False, zeroline=False, mirror=True, ticks="outside")
@@ -6989,7 +7586,9 @@ if tab == _TAB_NET:
 
         st.plotly_chart(_rbv_apply_plotly_theme(fig_hm), width="stretch")
 
-        _hm_be_caption = "Breakeven line (dotted) = Win% 50%" if ("Win %" in str(hm_metric)) else "Breakeven line (dotted) = Δ = 0"
+        _hm_be_caption = (
+            "Breakeven line (dotted) = Win% 50%" if ("Win %" in str(hm_metric)) else "Breakeven line (dotted) = Δ = 0"
+        )
 
         st.markdown(
             f"""<div style="display:flex; gap:18px; align-items:center; margin-top:8px; flex-wrap:wrap;">
@@ -7003,7 +7602,7 @@ if tab == _TAB_NET:
                 </div>
                 <div style="color:#9A9A9A;">{_hm_be_caption}</div>
             </div>""",
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
         st.caption("Tip: Higher grid resolution and Monte Carlo metrics can be slower. Results are cached per setting.")
@@ -7126,7 +7725,9 @@ in your portfolio instead of locking it into home equity. This capital opportuni
     renter_utilities = float(r_util_s.sum())
     renter_moving = float(r_move_s.sum())
 
-    buyer_non_tx_total = buyer_interest + buyer_tax + buyer_maint_condo + buyer_insurance + buyer_utilities + buyer_special
+    buyer_non_tx_total = (
+        buyer_interest + buyer_tax + buyer_maint_condo + buyer_insurance + buyer_utilities + buyer_special
+    )
     renter_non_resid_total = renter_rent + renter_insurance + renter_utilities + renter_moving
 
     buyer_close_sell = float(buyer_total_actual - buyer_non_tx_total)
@@ -7175,22 +7776,26 @@ in your portfolio instead of locking it into home equity. This capital opportuni
     renter_gap = renter_total_actual - renter_total_display
 
     fig_uc_bar = go.Figure()
-    fig_uc_bar.add_trace(go.Bar(
-        name="Buyer",
-        y=categories,
-        x=buyer_vals,
-        orientation="h",
-        marker=dict(color=BUY_COLOR),
-        hovertemplate="%{y}<br>Buyer: $%{x:,.0f}<extra></extra>",
-    ))
-    fig_uc_bar.add_trace(go.Bar(
-        name="Renter",
-        y=categories,
-        x=renter_vals,
-        orientation="h",
-        marker=dict(color=RENT_COLOR),
-        hovertemplate="%{y}<br>Renter: $%{x:,.0f}<extra></extra>",
-    ))
+    fig_uc_bar.add_trace(
+        go.Bar(
+            name="Buyer",
+            y=categories,
+            x=buyer_vals,
+            orientation="h",
+            marker=dict(color=BUY_COLOR),
+            hovertemplate="%{y}<br>Buyer: $%{x:,.0f}<extra></extra>",
+        )
+    )
+    fig_uc_bar.add_trace(
+        go.Bar(
+            name="Renter",
+            y=categories,
+            x=renter_vals,
+            orientation="h",
+            marker=dict(color=RENT_COLOR),
+            hovertemplate="%{y}<br>Renter: $%{x:,.0f}<extra></extra>",
+        )
+    )
 
     fig_uc_bar.update_layout(
         template=pio.templates.default,
@@ -7200,13 +7805,18 @@ in your portfolio instead of locking it into home equity. This capital opportuni
         height=430,
         margin=dict(l=0, r=0, t=10, b=0),
         legend=dict(orientation="h", y=1.12, x=0.5, xanchor="center", font=dict(color="#FFFFFF")),
-        font=dict(family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", color="rgba(241,241,243,0.92)"),
+        font=dict(
+            family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+            color="rgba(241,241,243,0.92)",
+        ),
     )
     fig_uc_bar.update_xaxes(tickprefix="$", tickformat=",", gridcolor="rgba(255,255,255,0.14)")
     fig_uc_bar.update_yaxes(gridcolor="rgba(255,255,255,0.14)", autorange="reversed")
     st.plotly_chart(_rbv_apply_plotly_theme(fig_uc_bar), width="stretch")
 
-    st.caption("Categories are aligned across Buyer/Renter; positive/negative values reflect net modeled costs (including credits/offsets).")
+    st.caption(
+        "Categories are aligned across Buyer/Renter; positive/negative values reflect net modeled costs (including credits/offsets)."
+    )
     if (abs(buyer_gap) > 1.0) or (abs(renter_gap) > 1.0):
         st.warning(
             "Displayed category totals do not perfectly reconcile to modeled cumulative totals "
@@ -7217,9 +7827,13 @@ in your portfolio instead of locking it into home equity. This capital opportuni
     share_df = build_cost_mix_dataframe(categories, buyer_vals, renter_vals, buyer_total_actual, renter_total_actual)
     if not share_df.empty:
         st.markdown("###### Cost mix (% of each side's total unrecoverable costs)")
-        st.markdown(render_fin_table(share_df, index_name="Category", table_key="cost_mix_share"), unsafe_allow_html=True)
+        st.markdown(
+            render_fin_table(share_df, index_name="Category", table_key="cost_mix_share"), unsafe_allow_html=True
+        )
         if (abs(float(buyer_total_actual)) < 1.0) or (abs(float(renter_total_actual)) < 1.0):
-            st.caption("Net Share (%) is hidden when a side's net total is near $0 to avoid unstable percentages; Mix (%) still shows composition reliably.")
+            st.caption(
+                "Net Share (%) is hidden when a side's net total is near $0 to avoid unstable percentages; Mix (%) still shows composition reliably."
+            )
 
     # --- Monthly unrecoverable series (buyer vs renter) ---
     st.markdown("##### Monthly Unrecoverable Cost Over Time")
@@ -7264,9 +7878,13 @@ in your portfolio instead of locking it into home equity. This capital opportuni
 
     try:
         if _has_b_unrec and (float(np.nanmin(b_unrec_step.to_numpy(dtype=float))) < -1e-6):
-            st.caption("Note: Buyer cumulative unrecoverable series has non-monotonic median steps (possible in Monte Carlo median aggregation).")
+            st.caption(
+                "Note: Buyer cumulative unrecoverable series has non-monotonic median steps (possible in Monte Carlo median aggregation)."
+            )
         if _has_r_unrec and (float(np.nanmin(r_unrec_step.to_numpy(dtype=float))) < -1e-6):
-            st.caption("Note: Renter cumulative unrecoverable series has non-monotonic median steps (possible in Monte Carlo median aggregation).")
+            st.caption(
+                "Note: Renter cumulative unrecoverable series has non-monotonic median steps (possible in Monte Carlo median aggregation)."
+            )
     except Exception:
         pass
 
@@ -7277,8 +7895,12 @@ in your portfolio instead of locking it into home equity. This capital opportuni
     r_mo_unrec = r_mo_total if str(rent_series_mode).startswith("Total") else r_mo_recurring
 
     fig_mo_uc = go.Figure()
-    fig_mo_uc.add_trace(go.Scatter(x=x_m, y=b_mo_unrec, name="Buyer", mode='lines', line=dict(color=BUY_COLOR, width=2)))
-    fig_mo_uc.add_trace(go.Scatter(x=x_m, y=r_mo_unrec, name="Renter", mode='lines', line=dict(color=RENT_COLOR, width=2)))
+    fig_mo_uc.add_trace(
+        go.Scatter(x=x_m, y=b_mo_unrec, name="Buyer", mode='lines', line=dict(color=BUY_COLOR, width=2))
+    )
+    fig_mo_uc.add_trace(
+        go.Scatter(x=x_m, y=r_mo_unrec, name="Renter", mode='lines', line=dict(color=RENT_COLOR, width=2))
+    )
 
     fig_mo_uc.update_layout(
         template=pio.templates.default,
@@ -7287,7 +7909,10 @@ in your portfolio instead of locking it into home equity. This capital opportuni
         height=335,
         margin=dict(l=0, r=0, t=10, b=0),
         legend=dict(orientation="h", y=1.1, x=0.5, xanchor="center", font=dict(color="#FFFFFF")),
-        font=dict(family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", color="rgba(241,241,243,0.92)"),
+        font=dict(
+            family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+            color="rgba(241,241,243,0.92)",
+        ),
         hovermode="x unified",
     )
     fig_mo_uc.update_yaxes(tickprefix="$", tickformat=",", gridcolor="rgba(255,255,255,0.14)")
@@ -7296,8 +7921,24 @@ in your portfolio instead of locking it into home equity. This capital opportuni
 
     with st.expander("Cumulative costs over time", expanded=False):
         fig_uc = go.Figure()
-        fig_uc.add_trace(go.Scatter(x=x_m, y=(b_unrec_series if _has_b_unrec else b_mo_recurring.cumsum()), name="Buyer", mode='lines', line=dict(color=BUY_COLOR, width=2)))
-        fig_uc.add_trace(go.Scatter(x=x_m, y=(r_unrec_series if _has_r_unrec else (r_mo_recurring + r_move_s).cumsum()), name="Renter", mode='lines', line=dict(color=RENT_COLOR, width=2)))
+        fig_uc.add_trace(
+            go.Scatter(
+                x=x_m,
+                y=(b_unrec_series if _has_b_unrec else b_mo_recurring.cumsum()),
+                name="Buyer",
+                mode='lines',
+                line=dict(color=BUY_COLOR, width=2),
+            )
+        )
+        fig_uc.add_trace(
+            go.Scatter(
+                x=x_m,
+                y=(r_unrec_series if _has_r_unrec else (r_mo_recurring + r_move_s).cumsum()),
+                name="Renter",
+                mode='lines',
+                line=dict(color=RENT_COLOR, width=2),
+            )
+        )
 
         fig_uc.update_layout(
             template=pio.templates.default,
@@ -7306,7 +7947,10 @@ in your portfolio instead of locking it into home equity. This capital opportuni
             height=350,
             margin=dict(l=0, r=0, t=10, b=0),
             legend=dict(orientation="h", y=1.1, x=0.5, xanchor="center", font=dict(color="#FFFFFF")),
-            font=dict(family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", color="rgba(241,241,243,0.92)"),
+            font=dict(
+                family="Manrope, Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+                color="rgba(241,241,243,0.92)",
+            ),
             hovermode="x unified",
         )
         fig_uc.update_yaxes(tickprefix="$", tickformat=",", gridcolor="rgba(255,255,255,0.14)")
@@ -7321,27 +7965,47 @@ in your portfolio instead of locking it into home equity. This capital opportuni
     monthly_tx_equiv = buyer_close_sell / _h_months
     monthly_r_resid_equiv = renter_residual / _h_months
 
-    b_table = pd.DataFrame({
-        "Category": ["Interest", "Property Tax", "Maintenance", "Repairs", "Condo Fees", "Special Assessment", "Insurance", "Utilities", "Transaction (equiv/mo)"],
-        "Amount": [
-            _safe_mean('Interest'),
-            _safe_mean('Property Tax'),
-            _safe_mean('Maintenance'),
-            _safe_mean('Repairs'),
-            _safe_mean('Condo Fees'),
-            _safe_mean('Special Assessment'),
-            _safe_mean('Home Insurance'),
-            _safe_mean('Utilities'),
-            monthly_tx_equiv,
-        ]
-    }).set_index("Category")
+    b_table = pd.DataFrame(
+        {
+            "Category": [
+                "Interest",
+                "Property Tax",
+                "Maintenance",
+                "Repairs",
+                "Condo Fees",
+                "Special Assessment",
+                "Insurance",
+                "Utilities",
+                "Transaction (equiv/mo)",
+            ],
+            "Amount": [
+                _safe_mean('Interest'),
+                _safe_mean('Property Tax'),
+                _safe_mean('Maintenance'),
+                _safe_mean('Repairs'),
+                _safe_mean('Condo Fees'),
+                _safe_mean('Special Assessment'),
+                _safe_mean('Home Insurance'),
+                _safe_mean('Utilities'),
+                monthly_tx_equiv,
+            ],
+        }
+    ).set_index("Category")
     b_table = b_table[b_table['Amount'].abs() > 0.005]
     b_table.loc['TOTAL'] = b_table['Amount'].sum()
 
-    r_table = pd.DataFrame({
-        "Category": ["Rent", "Insurance", "Rent Utilities", "Moving", "Other (equiv/mo)"],
-        "Amount": [_safe_mean('Rent'), _safe_mean('Rent Insurance'), _safe_mean('Rent Utilities'), _safe_mean('Moving'), monthly_r_resid_equiv]
-    }).set_index("Category")
+    r_table = pd.DataFrame(
+        {
+            "Category": ["Rent", "Insurance", "Rent Utilities", "Moving", "Other (equiv/mo)"],
+            "Amount": [
+                _safe_mean('Rent'),
+                _safe_mean('Rent Insurance'),
+                _safe_mean('Rent Utilities'),
+                _safe_mean('Moving'),
+                monthly_r_resid_equiv,
+            ],
+        }
+    ).set_index("Category")
     r_table = r_table[r_table['Amount'].abs() > 0.005]
     r_table.loc['TOTAL'] = r_table['Amount'].sum()
 
@@ -7370,11 +8034,17 @@ in your portfolio instead of locking it into home equity. This capital opportuni
 
     monthly_diff = float(b_table.loc['TOTAL', 'Amount']) - float(r_table.loc['TOTAL', 'Amount'])
     if abs(monthly_diff) < 0.5:
-        st.markdown("<div style='text-align:center; font-size:14px; color:#cbd5e1;'>Buyer and renter are effectively tied in monthly pure costs.</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div style='text-align:center; font-size:14px; color:#cbd5e1;'>Buyer and renter are effectively tied in monthly pure costs.</div>",
+            unsafe_allow_html=True,
+        )
     else:
         note_color = BUY_COLOR if monthly_diff > 0 else RENT_COLOR
         note_text = "pays more" if monthly_diff > 0 else "pays less"
-        st.markdown(f"<div style='text-align:center; font-size:14px; color:{note_color};'>Buyer {note_text} by <b>${abs(monthly_diff):,.0f} / month</b> in net unrecoverable costs.</div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='text-align:center; font-size:14px; color:{note_color};'>Buyer {note_text} by <b>${abs(monthly_diff):,.0f} / month</b> in net unrecoverable costs.</div>",
+            unsafe_allow_html=True,
+        )
 
     uc_view = st.radio("View Period", ["Yearly", "Monthly"], horizontal=True, key="uc_view")
 
@@ -7420,8 +8090,16 @@ in your portfolio instead of locking it into home equity. This capital opportuni
             period = pd.to_numeric(df["Year"], errors="coerce").fillna(1).astype(int).clip(lower=1)
         else:
             period = pd.Series([((i // 12) + 1) for i in range(len(df))], index=df.index)
-        uc_b = _buyer_frame.groupby(period).sum() if not _buyer_frame.empty else pd.DataFrame(index=sorted(period.unique()))
-        uc_r = _renter_frame.groupby(period).sum() if not _renter_frame.empty else pd.DataFrame(index=sorted(period.unique()))
+        uc_b = (
+            _buyer_frame.groupby(period).sum()
+            if not _buyer_frame.empty
+            else pd.DataFrame(index=sorted(period.unique()))
+        )
+        uc_r = (
+            _renter_frame.groupby(period).sum()
+            if not _renter_frame.empty
+            else pd.DataFrame(index=sorted(period.unique()))
+        )
         uc_b["Transaction"] = tx_monthly.groupby(period).sum()
         uc_r["Other"] = renter_other_monthly.groupby(period).sum()
     else:
@@ -7454,13 +8132,18 @@ in your portfolio instead of locking it into home equity. This capital opportuni
     c1, c2 = st.columns(2)
     with c1:
         st.markdown('<div class="header-buy section-header">BUYER UNRECOVERABLE</div>', unsafe_allow_html=True)
-        st.markdown(render_fin_table(uc_b, index_name=("Year" if uc_view == "Yearly" else "Month"), table_key="buyer_unrec"), unsafe_allow_html=True)
+        st.markdown(
+            render_fin_table(uc_b, index_name=("Year" if uc_view == "Yearly" else "Month"), table_key="buyer_unrec"),
+            unsafe_allow_html=True,
+        )
     with c2:
         st.markdown('<div class="header-rent section-header">RENTER UNRECOVERABLE</div>', unsafe_allow_html=True)
-        st.markdown(render_fin_table(uc_r, index_name=("Year" if uc_view == "Yearly" else "Month"), table_key="renter_unrec"), unsafe_allow_html=True)
+        st.markdown(
+            render_fin_table(uc_r, index_name=("Year" if uc_view == "Yearly" else "Month"), table_key="renter_unrec"),
+            unsafe_allow_html=True,
+        )
 
 elif tab == _TAB_ASSUM:
-
     st.markdown('<div class="assumptions-wrap">', unsafe_allow_html=True)
     # Consistent, scannable assumptions + notes (avoid mixed badges/headings).
     with st.expander("📝 Model assumptions & notes", expanded=True):
@@ -7506,9 +8189,6 @@ elif tab == _TAB_ASSUM:
             unsafe_allow_html=True,
         )
 
-
-
-
     # Capital opportunity cost clarity (prevents perceived bias toward buying)
     try:
         upfront_rent_capital = float(down + (close_cash - down) if renter_uses_closing_input else down)
@@ -7552,8 +8232,19 @@ If enabled, a one-time (or short-duration) drawdown is applied to both the portf
 
     # Province tax assumptions (keeps override as ground-truth option)
     with st.expander("🏛️ Province tax assumptions", expanded=False):
-        applied = calc_transfer_tax(province, float(price), first_time, toronto, override_amount=transfer_tax_override, asof_date=_tax_asof, assessed_value=assessed_value, ns_deed_transfer_rate=ns_deed_transfer_rate)
-        rule_md = PROV_TAX_RULES_MD.get(province, "- No built-in rule text for this region. Use **Override** if applicable.")
+        applied = calc_transfer_tax(
+            province,
+            float(price),
+            first_time,
+            toronto,
+            override_amount=transfer_tax_override,
+            asof_date=_tax_asof,
+            assessed_value=assessed_value,
+            ns_deed_transfer_rate=ns_deed_transfer_rate,
+        )
+        rule_md = PROV_TAX_RULES_MD.get(
+            province, "- No built-in rule text for this region. Use **Override** if applicable."
+        )
         st.markdown(rule_md)
 
         st.markdown("**Applied estimate for your current inputs:**")
@@ -7577,7 +8268,6 @@ If enabled, a one-time (or short-duration) drawdown is applied to both the portf
 This estimate uses your override amount (recommended when your municipality has different rates or exemptions).</div>""",
                 unsafe_allow_html=True,
             )
-
 
     # ------------------------------
     # Bias & Sensitivity Dashboard (v153)
@@ -7661,7 +8351,6 @@ elif tab == _TAB_BIAS:
         "<div class='bias-subpill'>This dashboard computes flip-points for the most important drivers (rent, home appreciation, mortgage rate, returns, down payment, selling costs, taxes, maintenance, and repairs). Click <b>Compute Bias Dashboard</b> to refresh.</div>",
         unsafe_allow_html=True,
     )
-
 
     # Signature for caching the computed dashboard within this session
     def _bias_signature() -> str:
@@ -7803,6 +8492,7 @@ elif tab == _TAB_BIAS:
     # Bias eval phase: controls default sims used by _eval_metric/_eval_mc_raw when sims_override is None.
     # We keep this as a simple string flag to avoid passing extra args everywhere.
     _bias_eval_phase = "full"
+
     def _eval_mc_raw(
         metric_use_pv: bool,
         apprec_override_pct=None,
@@ -7823,9 +8513,13 @@ elif tab == _TAB_BIAS:
         _months = int(max(1, int(st.session_state.get("years", 25))) * 12)
         # Determine sims for this evaluation (override > phase > full)
         try:
-            _sims_use = int(sims_override) if sims_override is not None else (
-                int(_bias_coarse_sims) if (_bias_eval_phase == "coarse" and _bias_coarse_sims is not None) else (
-                    int(mc_sims) if mc_sims is not None else 0
+            _sims_use = (
+                int(sims_override)
+                if sims_override is not None
+                else (
+                    int(_bias_coarse_sims)
+                    if (_bias_eval_phase == "coarse" and _bias_coarse_sims is not None)
+                    else (int(mc_sims) if mc_sims is not None else 0)
                 )
             )
         except Exception:
@@ -7833,7 +8527,8 @@ elif tab == _TAB_BIAS:
         _sims_use = int(max(1, _sims_use)) if _sims_use is not None else 0
         _shocks = _bias_get_mc_shocks(_months, int(_sims_use), _mc_seed_use)
 
-        cache_key = (            bool(metric_use_pv),
+        cache_key = (
+            bool(metric_use_pv),
             float(apprec_override_pct) if apprec_override_pct is not None else None,
             float(rent_override) if rent_override is not None else None,
             float(buyer_ret_override_pct) if buyer_ret_override_pct is not None else None,
@@ -7849,20 +8544,29 @@ elif tab == _TAB_BIAS:
 
         a = float(apprec_override_pct) if apprec_override_pct is not None else float(st.session_state.apprec)
         br = float(buyer_ret_override_pct) if buyer_ret_override_pct is not None else float(st.session_state.buyer_ret)
-        rr = float(renter_ret_override_pct) if renter_ret_override_pct is not None else float(st.session_state.renter_ret)
+        rr = (
+            float(renter_ret_override_pct)
+            if renter_ret_override_pct is not None
+            else float(st.session_state.renter_ret)
+        )
 
         _df, _, _, _win = run_simulation(
-            br, rr, a,
-            invest_surplus_input, renter_uses_closing_input, market_corr_input,
+            br,
+            rr,
+            a,
+            invest_surplus_input,
+            renter_uses_closing_input,
+            market_corr_input,
             force_deterministic=False,
             mc_seed=_mc_seed_use,
             rate_override_pct=rate_override_pct,
             rent_inf_override_pct=rent_inf_override_pct,
             param_overrides=_po,
             force_use_volatility=True,
-            num_sims_override=int(_sims_use) if (_sims_use is not None and int(_sims_use) > 0) else None,            mc_summary_only=True,
+            num_sims_override=int(_sims_use) if (_sims_use is not None and int(_sims_use) > 0) else None,
+            mc_summary_only=True,
             mc_precomputed_shocks=_shocks,
-            **st.session_state.get('_rbv_extra_engine_kwargs', extra_engine_kwargs)
+            **st.session_state.get('_rbv_extra_engine_kwargs', extra_engine_kwargs),
         )
 
         win_pct_use = float(_win) if _win is not None else None
@@ -7897,7 +8601,15 @@ elif tab == _TAB_BIAS:
 
         _mc_seed_use = _bias_effective_mc_seed() if bool(use_mc) else None
 
-        _sims_key = int(sims_override) if sims_override is not None else (int(_bias_coarse_sims) if (_bias_eval_phase == "coarse" and _bias_coarse_sims is not None) else (int(mc_sims) if mc_sims is not None else None))
+        _sims_key = (
+            int(sims_override)
+            if sims_override is not None
+            else (
+                int(_bias_coarse_sims)
+                if (_bias_eval_phase == "coarse" and _bias_coarse_sims is not None)
+                else (int(mc_sims) if mc_sims is not None else None)
+            )
+        )
 
         cache_key = (
             bool(metric_use_pv),
@@ -7919,19 +8631,31 @@ elif tab == _TAB_BIAS:
         if not use_mc:
             # Deterministic
             a = float(apprec_override_pct) if apprec_override_pct is not None else float(st.session_state.apprec)
-            br = float(buyer_ret_override_pct) if buyer_ret_override_pct is not None else float(st.session_state.buyer_ret)
-            rr = float(renter_ret_override_pct) if renter_ret_override_pct is not None else float(st.session_state.renter_ret)
+            br = (
+                float(buyer_ret_override_pct)
+                if buyer_ret_override_pct is not None
+                else float(st.session_state.buyer_ret)
+            )
+            rr = (
+                float(renter_ret_override_pct)
+                if renter_ret_override_pct is not None
+                else float(st.session_state.renter_ret)
+            )
 
             _df, _, _, _ = run_simulation(
-                br, rr, a,
-                invest_surplus_input, renter_uses_closing_input, market_corr_input,
+                br,
+                rr,
+                a,
+                invest_surplus_input,
+                renter_uses_closing_input,
+                market_corr_input,
                 force_deterministic=True,
                 mc_seed=mc_seed,
                 rate_override_pct=rate_override_pct,
                 rent_inf_override_pct=rent_inf_override_pct,
                 param_overrides=_po,
                 force_use_volatility=False,
-                **st.session_state.get('_rbv_extra_engine_kwargs', extra_engine_kwargs)
+                **st.session_state.get('_rbv_extra_engine_kwargs', extra_engine_kwargs),
             )
 
             if metric_use_pv:
@@ -7968,7 +8692,6 @@ elif tab == _TAB_BIAS:
         _rbv_cache_soft_cap(_eval_cache, 8000)
         return val
 
-
     def _bisection_solve(f, lo, hi, iters=18, tol=1e-3):
         flo = f(lo)
         fhi = f(hi)
@@ -7992,7 +8715,6 @@ elif tab == _TAB_BIAS:
             else:
                 a, fa = mid, fm
         return 0.5 * (a + b)
-
 
     def _bias_eval_with_phase(f, x, phase: str):
         """Evaluate f(x) while forcing bias eval phase (controls sims)."""
@@ -8090,7 +8812,12 @@ elif tab == _TAB_BIAS:
         except Exception:
             pass
 
-        adaptive_ok = bool(use_mc) and (_bias_full_sims is not None) and (_bias_coarse_sims is not None) and int(_bias_coarse_sims) < int(_bias_full_sims)
+        adaptive_ok = (
+            bool(use_mc)
+            and (_bias_full_sims is not None)
+            and (_bias_coarse_sims is not None)
+            and int(_bias_coarse_sims) < int(_bias_full_sims)
+        )
 
         if not adaptive_ok:
             # Deterministic or no coarse benefit
@@ -8101,10 +8828,13 @@ elif tab == _TAB_BIAS:
         x1, refined = _bias_refine_flip(f, x0, lo, hi, iters_full=int(iters_full), tol=float(tol))
         if refined:
             try:
-                st.session_state["_rbv_bias_refined_flips"] = int(st.session_state.get("_rbv_bias_refined_flips", 0)) + 1
+                st.session_state["_rbv_bias_refined_flips"] = (
+                    int(st.session_state.get("_rbv_bias_refined_flips", 0)) + 1
+                )
             except Exception:
                 pass
         return x1
+
     sig_now = _bias_signature()
 
     # Session cache (Phase 3D): keep computed dashboards per-signature so users can toggle around
@@ -8140,17 +8870,19 @@ elif tab == _TAB_BIAS:
             st.error("Cannot compute Bias Dashboard until these are fixed:\n\n- " + "\n- ".join(_errs_bias))
             compute_now = False
 
-
     # Load cached result for this input signature (unless user explicitly re-computes)
     if st.session_state.get("_bias_dash_sig") != sig_now:
         st.session_state["_bias_dash_sig"] = sig_now
         st.session_state["_bias_dash_result"] = st.session_state["_bias_dash_cache"].get(sig_now)
 
-    if (st.session_state.get("_bias_dash_result") is None) and (sig_now in st.session_state["_bias_dash_cache"]) and (not compute_now):
+    if (
+        (st.session_state.get("_bias_dash_result") is None)
+        and (sig_now in st.session_state["_bias_dash_cache"])
+        and (not compute_now)
+    ):
         st.session_state["_bias_dash_result"] = st.session_state["_bias_dash_cache"].get(sig_now)
 
     if compute_now:
-
         # Mark this as an active long run so a Stop can deterministically freeze any immediate rerun.
         try:
             st.session_state["_rbv_active_longrun"] = {"kind": "bias", "sig": str(sig_now)}
@@ -8165,7 +8897,12 @@ elif tab == _TAB_BIAS:
             pass
 
         _prev_bias_phase = _bias_eval_phase
-        _adaptive_bias_active = bool(use_mc) and (_bias_full_sims is not None) and (_bias_coarse_sims is not None) and int(_bias_coarse_sims) < int(_bias_full_sims)
+        _adaptive_bias_active = (
+            bool(use_mc)
+            and (_bias_full_sims is not None)
+            and (_bias_coarse_sims is not None)
+            and int(_bias_coarse_sims) < int(_bias_full_sims)
+        )
         _bias_eval_phase = "full"
         _flip_n = 4 + len(adv_selected)  # rent, home appreciation, mortgage rate, renter return + advanced flips
         _total_steps = 1 + (1 if use_mc else 0) + _flip_n + 9
@@ -8186,6 +8923,7 @@ elif tab == _TAB_BIAS:
             _status = st.empty()
             _steps_done = [0]
             _bias_t0 = time.time()
+
             def _bump(msg: str):
                 _steps_done[0] += 1
                 pct = int(min(100, (_steps_done[0] / max(1, _total_steps)) * 100))
@@ -8212,7 +8950,9 @@ elif tab == _TAB_BIAS:
                         pass
                     # Global overlay (visible even when scrolled)
                     try:
-                        _rbv_global_progress_show(pct, "Bias & Sensitivity", eta_sec=eta_sec if 'eta_sec' in locals() else None)
+                        _rbv_global_progress_show(
+                            pct, "Bias & Sensitivity", eta_sec=eta_sec if 'eta_sec' in locals() else None
+                        )
                         if pct >= 100:
                             _rbv_global_progress_clear()
                     except Exception:
@@ -8272,6 +9012,7 @@ elif tab == _TAB_BIAS:
 
             # Flip-point: HOME APPRECIATION (%)
             base_a = float(st.session_state.apprec)
+
             def f_a(x):
                 return _eval_metric(use_pv_metric, apprec_override_pct=x)
 
@@ -8290,11 +9031,11 @@ elif tab == _TAB_BIAS:
                 if lo >= -10.0:
                     flip_app = _bias_solve_flip(f_a, lo, hi)
 
-
             _bump("Flip appreciation computed")
 
             # Flip-point: MORTGAGE RATE (%)
             base_m = float(rate)
+
             def f_m(x):
                 return _eval_metric(use_pv_metric, rate_override_pct=x)
 
@@ -8325,13 +9066,14 @@ elif tab == _TAB_BIAS:
 
             _bump("Flip mortgage rate computed")
 
-
             # Flip: Renter investment return (%/yr)  (core flip-point; enabled by default)
             flip_renter_ret = None
             try:
                 base_rr = float(st.session_state.get("renter_ret", 0.0))
+
                 def f_rr(x):
                     return _eval_metric(use_pv_metric, renter_ret_override_pct=float(x))
+
                 if base_val < 0:
                     # Renting ahead: lower renter return can reduce renting advantage
                     hi, lo = base_rr, max(-10.0, base_rr - 1.0)
@@ -8355,7 +9097,6 @@ elif tab == _TAB_BIAS:
 
             _bump("Flip renter return computed")
 
-
             # Optional advanced flip-points (computed only if selected)
             adv_flips = {}
             _price_f = float(price)
@@ -8365,14 +9106,17 @@ elif tab == _TAB_BIAS:
                     adv_flips[name] = {"value": None, "fmt": fmt, "tooltip": tooltip, "sub": sub}
                 else:
                     adv_flips[name] = {"value": float(value), "fmt": fmt, "tooltip": tooltip, "sub": sub}
+
             # Advanced flips are always computed (no selection UI).
             if True:
                 # Flip: Down payment (as % of price; solved in $ then displayed as %)
                 if "Down payment (% of price)" in adv_selected and _price_f > 0:
                     try:
                         base_d = float(down)
+
                         def f_d(x):
                             return _eval_metric(use_pv_metric, param_overrides={"down": float(x)})
+
                         flip_down = None
                         if base_val < 0:
                             lo = base_d
@@ -8405,8 +9149,10 @@ elif tab == _TAB_BIAS:
                 if "Selling cost (% of sale price)" in adv_selected:
                     try:
                         base_sc = float(sell_cost)
+
                         def f_sc(x):
                             return _eval_metric(use_pv_metric, param_overrides={"sell_cost": float(x)})
+
                         flip_sc = None
                         lo, hi = 0.0, min(0.25, max(base_sc + 0.02, 0.08))
                         # If buying is ahead, higher selling costs can push it to tie; if renting ahead, lower costs can help buying.
@@ -8437,8 +9183,10 @@ elif tab == _TAB_BIAS:
                 if "Rent inflation (%/yr)" in adv_selected:
                     try:
                         base_ri = float(st.session_state.get("rent_inf", 0.0))
+
                         def f_ri(x):
                             return _eval_metric(use_pv_metric, rent_inf_override_pct=float(x))
+
                         flip_ri = None
                         if base_val < 0:
                             lo, hi = base_ri, max(base_ri + 1.0, base_ri * 1.5 + 0.5)
@@ -8470,8 +9218,10 @@ elif tab == _TAB_BIAS:
                 if "Property tax rate (% of home value)" in adv_selected:
                     try:
                         base_pt = float(p_tax_rate)
+
                         def f_pt(x):
                             return _eval_metric(use_pv_metric, param_overrides={"p_tax_rate": float(x)})
+
                         flip_pt = None
                         if base_val < 0:
                             hi, lo = base_pt, 0.0
@@ -8500,8 +9250,10 @@ elif tab == _TAB_BIAS:
                 if "Maintenance rate (% of home value)" in adv_selected:
                     try:
                         base_mr = float(maint_rate)
+
                         def f_mr(x):
                             return _eval_metric(use_pv_metric, param_overrides={"maint_rate": float(x)})
+
                         flip_mr = None
                         if base_val < 0:
                             hi, lo = base_mr, 0.0
@@ -8526,14 +9278,14 @@ elif tab == _TAB_BIAS:
                         _store_adv("Flip maintenance rate", None, "pctyr", "Maintenance flip could not be computed.")
                     _bump("Flip maintenance computed")
 
-
-
                 # Flip: Repair costs rate (% of home value)
                 if "Repair costs rate (% of home value)" in adv_selected:
                     try:
                         base_rrate = float(repair_rate)
+
                         def f_rrate(x):
                             return _eval_metric(use_pv_metric, param_overrides={"repair_rate": float(x)})
+
                         flip_rrate = None
                         if base_val < 0:
                             hi, lo = base_rrate, 0.0
@@ -8561,8 +9313,10 @@ elif tab == _TAB_BIAS:
                 if "Buyer investment return (%/yr)" in adv_selected:
                     try:
                         base_br = float(st.session_state.get("buyer_ret", 0.0))
+
                         def f_br(x):
                             return _eval_metric(use_pv_metric, buyer_ret_override_pct=float(x))
+
                         flip_br = None
                         if base_val < 0:
                             # Renting ahead: higher buyer return can help buying
@@ -8624,9 +9378,17 @@ elif tab == _TAB_BIAS:
                     elif key == "apprec":
                         d_plus = _eval_metric(use_pv_metric, apprec_override_pct=base_a + step) - base_val
                     elif key == "renter_ret":
-                        d_plus = _eval_metric(use_pv_metric, renter_ret_override_pct=float(st.session_state.renter_ret) + step) - base_val
+                        d_plus = (
+                            _eval_metric(
+                                use_pv_metric, renter_ret_override_pct=float(st.session_state.renter_ret) + step
+                            )
+                            - base_val
+                        )
                     elif key == "buyer_ret":
-                        d_plus = _eval_metric(use_pv_metric, buyer_ret_override_pct=float(st.session_state.buyer_ret) + step) - base_val
+                        d_plus = (
+                            _eval_metric(use_pv_metric, buyer_ret_override_pct=float(st.session_state.buyer_ret) + step)
+                            - base_val
+                        )
                     elif key == "mort_rate":
                         d_plus = _eval_metric(use_pv_metric, rate_override_pct=float(rate) + step) - base_val
                     elif key == "rent_inf":
@@ -8638,21 +9400,27 @@ elif tab == _TAB_BIAS:
                         d_plus = _eval_metric(use_pv_metric, param_overrides={key: cur + 0.01 * step}) - base_val
                     elif key == "sell_cost":
                         cur = float(sell_cost)
-                        d_plus = _eval_metric(use_pv_metric, param_overrides={"sell_cost": cur + 0.01 * step}) - base_val
+                        d_plus = (
+                            _eval_metric(use_pv_metric, param_overrides={"sell_cost": cur + 0.01 * step}) - base_val
+                        )
                     else:
                         continue
 
-                    sens_rows.append({
-                        "Input": label,
-                        "Increase By": f"+{step:.2f}" if isinstance(step, (int, float)) else str(step),
-                        "Impact": float(d_plus),
-                    })
+                    sens_rows.append(
+                        {
+                            "Input": label,
+                            "Increase By": f"+{step:.2f}" if isinstance(step, (int, float)) else str(step),
+                            "Impact": float(d_plus),
+                        }
+                    )
                 except Exception:
-                    sens_rows.append({
-                        "Input": label,
-                        "Increase By": f"+{step:.2f}" if isinstance(step, (int, float)) else str(step),
-                        "Impact": np.nan,
-                    })
+                    sens_rows.append(
+                        {
+                            "Input": label,
+                            "Increase By": f"+{step:.2f}" if isinstance(step, (int, float)) else str(step),
+                            "Impact": np.nan,
+                        }
+                    )
                 _bump(f"Sensitivity computed: {label}")
 
             sens_df = pd.DataFrame(sens_rows)
@@ -8668,9 +9436,12 @@ elif tab == _TAB_BIAS:
                     metric_label = "MC Win% (Buyer beats Renter)"
                     value_kind = "pct"
                 else:
-                    metric_label = "MC Expected Δ (mean Buyer − Renter), PV" if use_pv_metric else "MC Expected Δ (mean Buyer − Renter)"
+                    metric_label = (
+                        "MC Expected Δ (mean Buyer − Renter), PV"
+                        if use_pv_metric
+                        else "MC Expected Δ (mean Buyer − Renter)"
+                    )
                     value_kind = "money"
-
 
             # Restore bias eval phase flag
             try:
@@ -8726,11 +9497,16 @@ elif tab == _TAB_BIAS:
                 _elapsed_total = max(1e-6, time.time() - _bias_t0)
                 _sec_per_step = _elapsed_total / max(1, int(_steps_done[0]))
                 _prev = float(st.session_state.get("_rbv_bias_avg_step_sec", 0.0))
-                st.session_state["_rbv_bias_avg_step_sec"] = (0.7 * _prev + 0.3 * _sec_per_step) if _prev > 0 else _sec_per_step
+                st.session_state["_rbv_bias_avg_step_sec"] = (
+                    (0.7 * _prev + 0.3 * _sec_per_step) if _prev > 0 else _sec_per_step
+                )
             except Exception:
                 pass
             try:
-                _status.markdown("<div style='color:rgba(148,163,184,0.95); font-size:12px; margin-top:4px; text-align:center; width:100%;'>Done.</div>", unsafe_allow_html=True)
+                _status.markdown(
+                    "<div style='color:rgba(148,163,184,0.95); font-size:12px; margin-top:4px; text-align:center; width:100%;'>Done.</div>",
+                    unsafe_allow_html=True,
+                )
             except Exception:
                 pass
             try:
@@ -8744,7 +9520,6 @@ elif tab == _TAB_BIAS:
         except Exception:
             pass
 
-
     # --- Render results (simplified + dark-theme friendly) ---
     res = st.session_state.get("_bias_dash_result")
     if res is None:
@@ -8752,8 +9527,8 @@ elif tab == _TAB_BIAS:
     else:
         # Small pill/badge row (avoid st.metric truncation)
         try:
-            _metric = str(res.get("metric_label",""))
-            _kind = str(res.get("value_kind","money"))
+            _metric = str(res.get("metric_label", ""))
+            _kind = str(res.get("value_kind", "money"))
             _use_mc = bool(res.get("use_mc", False))
             _mc_metric = res.get("mc_metric")
             _mc_sims = res.get("mc_sims")
@@ -8765,9 +9540,7 @@ elif tab == _TAB_BIAS:
                 current_value = _fmt_money(abs(base_val_f))
                 cur_class = "buy" if base_val_f >= 0 else "rent"
                 current_sub = "Buying ahead" if base_val_f >= 0 else "Renting ahead"
-                current_tip = (
-                    "Magnitude of the current gap for your chosen metric. We display the absolute value; the border/color tells you who is ahead."
-                )
+                current_tip = "Magnitude of the current gap for your chosen metric. We display the absolute value; the border/color tells you who is ahead."
             else:
                 win = res.get("base_win_pct")
                 current_label = "Buyer win chance"
@@ -8785,9 +9558,7 @@ elif tab == _TAB_BIAS:
                     if n_sims > 0:
                         wins_est = int(round((winf / 100.0) * n_sims))
                         current_sub = f"Buy wins ~{wins_est}/{n_sims} sims"
-                current_tip = (
-                    "Across the dashboard simulations, this is the percent of futures where Buying ends with higher ending net worth than Renting."
-                )
+                current_tip = "Across the dashboard simulations, this is the percent of futures where Buying ends with higher ending net worth than Renting."
 
             def _fmt_crossover(v, kind: str) -> str:
                 if v is None:
@@ -8877,9 +9648,7 @@ elif tab == _TAB_BIAS:
                     if sub
                     else ""
                 )
-                return (
-                    f"<div class='bias-pill'><div class='k'>{html.escape(label)} {tip_html}</div><div class='v'>{html.escape(value)}</div>{sub_html}</div>"
-                )
+                return f"<div class='bias-pill'><div class='k'>{html.escape(label)} {tip_html}</div><div class='v'>{html.escape(value)}</div>{sub_html}</div>"
 
             _flip_cards = [
                 _pill(
@@ -8905,13 +9674,54 @@ elif tab == _TAB_BIAS:
             ]
 
             _adv_specs = [
-                ("Flip buyer return", flip_buyer_txt, flip_buyer_tip or "Approximate buyer investment return that would make the result a tie (holding other inputs constant).", flip_buyer_sub),
-                ("Flip down payment", flip_down_txt, flip_down_tip or "Approximate down payment percentage (of purchase price) that would make the result a tie.", flip_down_sub),
-                ("Flip selling cost", flip_sell_txt, flip_sell_tip or "Approximate total selling cost rate (as % of sale price) that would make the result a tie.", flip_sell_sub),
-                ("Flip rent inflation", flip_rinf_txt, flip_rinf_tip or "Approximate annual rent inflation rate that would make the result a tie.", flip_rinf_sub),
-                ("Flip property tax rate", flip_ptax_txt, flip_ptax_tip or "Approximate property tax rate (as % of home value per year) that would make the result a tie.", flip_ptax_sub),
-                ("Flip maintenance rate", flip_maint_txt, flip_maint_tip or "Approximate maintenance rate (as % of home value per year) that would make the result a tie.", flip_maint_sub),
-                ("Flip repairs rate", flip_repair_txt, flip_repair_tip or "Approximate annual repair costs rate (as % of home value per year) that would make the result a tie.", flip_repair_sub),
+                (
+                    "Flip buyer return",
+                    flip_buyer_txt,
+                    flip_buyer_tip
+                    or "Approximate buyer investment return that would make the result a tie (holding other inputs constant).",
+                    flip_buyer_sub,
+                ),
+                (
+                    "Flip down payment",
+                    flip_down_txt,
+                    flip_down_tip
+                    or "Approximate down payment percentage (of purchase price) that would make the result a tie.",
+                    flip_down_sub,
+                ),
+                (
+                    "Flip selling cost",
+                    flip_sell_txt,
+                    flip_sell_tip
+                    or "Approximate total selling cost rate (as % of sale price) that would make the result a tie.",
+                    flip_sell_sub,
+                ),
+                (
+                    "Flip rent inflation",
+                    flip_rinf_txt,
+                    flip_rinf_tip or "Approximate annual rent inflation rate that would make the result a tie.",
+                    flip_rinf_sub,
+                ),
+                (
+                    "Flip property tax rate",
+                    flip_ptax_txt,
+                    flip_ptax_tip
+                    or "Approximate property tax rate (as % of home value per year) that would make the result a tie.",
+                    flip_ptax_sub,
+                ),
+                (
+                    "Flip maintenance rate",
+                    flip_maint_txt,
+                    flip_maint_tip
+                    or "Approximate maintenance rate (as % of home value per year) that would make the result a tie.",
+                    flip_maint_sub,
+                ),
+                (
+                    "Flip repairs rate",
+                    flip_repair_txt,
+                    flip_repair_tip
+                    or "Approximate annual repair costs rate (as % of home value per year) that would make the result a tie.",
+                    flip_repair_sub,
+                ),
             ]
 
             _hidden_adv_no_x = 0
@@ -8926,7 +9736,9 @@ elif tab == _TAB_BIAS:
             flips_grid = "<div class='bias-flip-grid'>" + current_pill + "".join(_flip_cards) + "</div>"
             st.markdown(mode_row + flips_grid, unsafe_allow_html=True)
             if _hidden_adv_no_x > 0:
-                st.caption(f"Showing actionable flip-points. Hidden advanced flips with no crossover in current range: {_hidden_adv_no_x}.")
+                st.caption(
+                    f"Showing actionable flip-points. Hidden advanced flips with no crossover in current range: {_hidden_adv_no_x}."
+                )
         except Exception:
             pass
 
@@ -8943,7 +9755,7 @@ elif tab == _TAB_BIAS:
             spread = 0.0
 
         st.markdown(
-                f"""<div class="note-box">
+            f"""<div class="note-box">
     <b>What this tab tells you</b>
     <ul style="margin:6px 0 6px 18px;">
       <li><b>Flip-points</b>: the value where Buying and Renting would be tied (for the selected metric).</li>
@@ -8951,13 +9763,15 @@ elif tab == _TAB_BIAS:
     </ul>
     <b>Quick context:</b> With your inputs, annual rent is about <b>{rent_yield:.2f}%</b> of the home price. Also, your portfolio is assumed to grow about <b>{spread:.2f}%/yr</b> faster than the home price. Those gaps often explain why one side is ahead.
     </div>""",
-                unsafe_allow_html=True,
-            )
+            unsafe_allow_html=True,
+        )
 
-
-        st.markdown(f"""### Sensitivity chart {rbv_help_html("Each bar shows how the Buy vs Rent gap changes when we slightly increase ONE input, holding everything else constant. Bigger bars = that input matters more around your current settings.", small=True)}""", unsafe_allow_html=True)
         st.markdown(
-                """<div class="note-box">
+            f"""### Sensitivity chart {rbv_help_html("Each bar shows how the Buy vs Rent gap changes when we slightly increase ONE input, holding everything else constant. Bigger bars = that input matters more around your current settings.", small=True)}""",
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            """<div class="note-box">
     <b>How to read the chart:</b>
     <ul style="margin:6px 0 0 18px;">
       <li>Bars to the <b>right</b> mean the change makes <b>Buying</b> look better vs renting.</li>
@@ -8965,10 +9779,8 @@ elif tab == _TAB_BIAS:
       <li>To see what matters most, the dashboard makes a small “what-if” change to each input. For rates/returns/inflation we nudge it by <b>0.5% per year</b> (example: 5.0% → 5.5%).</li>
     </ul>
     </div>""",
-                unsafe_allow_html=True,
-            )
-
-
+            unsafe_allow_html=True,
+        )
 
         # Single graph: tornado bar chart + readable details table (top 8)
         try:
@@ -9028,13 +9840,16 @@ elif tab == _TAB_BIAS:
                     st.info("Sensitivity results are empty for this scenario.")
         except Exception:
             pass
+
+
 # ------------------------------
 # Self-tests
 # ------------------------------
 def _run_transfer_tax_self_tests() -> list[str]:
     errs = []
+
     def _assert_close(name, got, exp, tol=1e-6):
-        if abs(got-exp) > tol:
+        if abs(got - exp) > tol:
             errs.append(f"{name}: got {got:.2f}, expected {exp:.2f}")
 
     # Ontario example: $500k, first-time (rebate 4k), non-Toronto
@@ -9058,8 +9873,10 @@ def _run_transfer_tax_self_tests() -> list[str]:
 
     return errs
 
+
 if __name__ == "__main__":
     import os
+
     if os.environ.get("RUN_SELF_TESTS", "0") == "1":
         errors = _run_transfer_tax_self_tests()
         if errors:
@@ -9097,9 +9914,29 @@ try:
                 lvl = str(item.get("level", "INFO")).upper()
                 title = str(item.get("title", "")).strip()
                 detail = str(item.get("detail", "")).strip()
-                pill_bg = "rgba(239,68,68,0.18)" if lvl == "FAIL" else (_rbv_rgba(RENT_COLOR, 0.16) if lvl == "WARN" else (_rbv_rgba(BUY_COLOR, 0.16) if lvl == "OK" else "rgba(255,255,255,0.10)"))
-                pill_bd = "rgba(239,68,68,0.45)" if lvl == "FAIL" else (_rbv_rgba(RENT_COLOR, 0.35) if lvl == "WARN" else (_rbv_rgba(BUY_COLOR, 0.35) if lvl == "OK" else "rgba(255,255,255,0.18)"))
-                pill_tx = "#F87171" if lvl == "FAIL" else (RENT_COLOR if lvl == "WARN" else (BUY_COLOR if lvl == "OK" else "#F8FAFC"))
+                pill_bg = (
+                    "rgba(239,68,68,0.18)"
+                    if lvl == "FAIL"
+                    else (
+                        _rbv_rgba(RENT_COLOR, 0.16)
+                        if lvl == "WARN"
+                        else (_rbv_rgba(BUY_COLOR, 0.16) if lvl == "OK" else "rgba(255,255,255,0.10)")
+                    )
+                )
+                pill_bd = (
+                    "rgba(239,68,68,0.45)"
+                    if lvl == "FAIL"
+                    else (
+                        _rbv_rgba(RENT_COLOR, 0.35)
+                        if lvl == "WARN"
+                        else (_rbv_rgba(BUY_COLOR, 0.35) if lvl == "OK" else "rgba(255,255,255,0.18)")
+                    )
+                )
+                pill_tx = (
+                    "#F87171"
+                    if lvl == "FAIL"
+                    else (RENT_COLOR if lvl == "WARN" else (BUY_COLOR if lvl == "OK" else "#F8FAFC"))
+                )
                 st.markdown(
                     f"""
 <div style="display:flex; gap:10px; align-items:flex-start; margin: 6px 0;">
@@ -9126,16 +9963,26 @@ try:
                     _parts.append("Main simulation: cache hit")
                 else:
                     _e = _pm.get("elapsed_sec", None)
-                    _parts.append(f"Main simulation: {_src} ({float(_e):.2f}s)" if _e is not None else f"Main simulation: {_src}")
+                    _parts.append(
+                        f"Main simulation: {_src} ({float(_e):.2f}s)" if _e is not None else f"Main simulation: {_src}"
+                    )
             if _ph:
                 _src = str(_ph.get("source", "")).strip()
                 _metric = str(_ph.get("metric", "")).strip()
                 _grid = _ph.get("grid", None)
                 _e = _ph.get("elapsed_sec", None)
                 if _src == "cache":
-                    _parts.append(f"Heatmap: cache hit ({_metric}, {_grid}×{_grid})" if _metric and _grid else "Heatmap: cache hit")
+                    _parts.append(
+                        f"Heatmap: cache hit ({_metric}, {_grid}×{_grid})"
+                        if _metric and _grid
+                        else "Heatmap: cache hit"
+                    )
                 else:
-                    _parts.append(f"Heatmap: {_src} ({float(_e):.2f}s, {_metric}, {_grid}×{_grid})" if (_e is not None and _metric and _grid) else f"Heatmap: {_src}")
+                    _parts.append(
+                        f"Heatmap: {_src} ({float(_e):.2f}s, {_metric}, {_grid}×{_grid})"
+                        if (_e is not None and _metric and _grid)
+                        else f"Heatmap: {_src}"
+                    )
             if _parts:
                 st.caption("Performance telemetry: " + " • ".join(_parts))
         except Exception:
@@ -9179,7 +10026,9 @@ try:
                 mime="application/zip",
                 use_container_width=True,
             )
-            st.caption("Includes scenario JSON, core timeseries, last heatmap matrix (if computed), last bias dashboard outputs (if computed), and diagnostics snapshot.")
+            st.caption(
+                "Includes scenario JSON, core timeseries, last heatmap matrix (if computed), last bias dashboard outputs (if computed), and diagnostics snapshot."
+            )
         except Exception:
             st.caption("Run a simulation first to enable exports.")
 

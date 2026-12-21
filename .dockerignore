@@ -7,9 +7,7 @@ __pycache__
 .ruff_cache
 *.egg-info
 .devcontainer
-tools/visual_regression/output/
-tools/visual_regression/diffs/
-tools/visual_regression/baseline/
 *.patch
 docs/
 tests/
+tools/browser_output/

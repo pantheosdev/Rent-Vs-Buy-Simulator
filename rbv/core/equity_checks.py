@@ -5,6 +5,7 @@ where the buyer's home equity is negative (i.e., the mortgage balance
 exceeds the home value). They are designed to be called AFTER simulation,
 not during.
 """
+
 from __future__ import annotations
 
 from typing import Any

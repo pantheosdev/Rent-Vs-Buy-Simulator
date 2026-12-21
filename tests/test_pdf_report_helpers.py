@@ -1,6 +1,7 @@
 import re
 import sys
 import types
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -74,7 +75,6 @@ def test_line_chart_gracefully_falls_back_on_render_errors(monkeypatch):
     df = pd.DataFrame({"Year": [1, 2], "a": [1, 2], "b": [2, 3]})
     out = pdf_report._line_chart(
         df,
-        "title",
         pd.Series([1.0, 2.0]),
         pd.Series([2.0, 3.0]),
         "a",
@@ -137,12 +137,9 @@ def test_build_pdf_report_includes_ongoing_and_bias_sections(monkeypatch):
         "sens_df": pd.DataFrame(
             [
                 {
-                    "Parameter": "Rent",
-                    "Base": 3000,
-                    "+ Step": 3200,
-                    "- Step": 2800,
-                    "Δ(+)": 100,
-                    "Δ(-)": -100,
+                    "Input": "Rent goes up",
+                    "Increase By": "$100",
+                    "Impact": 5_000.0,
                 }
             ]
         ),
@@ -161,15 +158,11 @@ def test_build_pdf_report_includes_ongoing_and_bias_sections(monkeypatch):
     )
     assert out.startswith(b"%PDF")
     html = captured["html"] or ""
-    assert "Ongoing-Cost Context" in html
-    assert "Bias Sensitivity Drivers" in html
-    assert "Assumptions &amp; Policy Snapshot" in html
-    assert "A/B Compare Snapshot" in html
-    assert "Executive Summary" in html
-    assert "Buyer advantage over time" in html
-    assert "Decision Confidence Snapshot" in html
-    assert "Methodology & Confidence Legend" in html
-    assert "High ≥ $50k" in html
+    assert "<h2>Ongoing Costs</h2>" in html
+    assert "Flip rent" in html and "$3,200" in html
+    assert "Flip property tax" in html
+    assert "Scenario hash" in html and "abc123" in html
+    assert "Rent goes up" in html and "Buying improves" in html
     assert "&lt;Ontario&gt;" in html
     assert "A&lt;script&gt;" in html
 
@@ -197,14 +190,16 @@ def test_build_pdf_report_section_order_snapshot(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=_FakeHTML, CSS=_FakeCSS))
 
-    df = pd.DataFrame({
-        "Year": [1, 2],
-        "Buyer Net Worth": [1000, 2000],
-        "Renter Net Worth": [900, 1950],
-        "Buyer Home Equity": [400, 800],
-        "Buyer Unrecoverable": [100, 220],
-        "Renter Unrecoverable": [80, 170],
-    })
+    df = pd.DataFrame(
+        {
+            "Year": [1, 2],
+            "Buyer Net Worth": [1000, 2000],
+            "Renter Net Worth": [900, 1950],
+            "Buyer Home Equity": [400, 800],
+            "Buyer Unrecoverable": [100, 220],
+            "Renter Unrecoverable": [80, 170],
+        }
+    )
 
     _ = build_pdf_report(df, {"years": 2, "province": "ON", "price": 1, "down": 1})
     html = re.sub(r"\s+", " ", captured["html"] or "")
@@ -212,16 +207,18 @@ def test_build_pdf_report_section_order_snapshot(monkeypatch):
     markers = [
         "Executive Summary",
         "<h2>Key Results</h2>",
-        "<h2>Trends &amp; Milestones</h2>",
-        "<h2>Scenario Inputs</h2>",
-        "<h2>Ongoing-Cost Context</h2>",
+        "<h2>Milestones</h2>",
+        "<h2>Net Worth</h2>",
+        "<h2>Ongoing Costs</h2>",
+        "<h2>Sensitivity &amp; Bias</h2>",
+        "<h2>Appendix</h2>",
     ]
     idx = [html.find(m) for m in markers]
     assert all(i >= 0 for i in idx)
     assert idx == sorted(idx)
 
 
-def test_build_pdf_report_shows_data_availability_notes_when_charts_missing(monkeypatch):
+def test_build_pdf_report_says_so_when_charts_are_missing(monkeypatch):
     captured = {"html": None}
 
     class _FakeHTML:
@@ -237,21 +234,24 @@ def test_build_pdf_report_shows_data_availability_notes_when_charts_missing(monk
 
     monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=_FakeHTML, CSS=_FakeCSS))
     from rbv.ui import pdf_report
+
     monkeypatch.setattr(pdf_report, "_line_chart", lambda *a, **k: "")
     monkeypatch.setattr(pdf_report, "_single_line_chart", lambda *a, **k: "")
 
-    df = pd.DataFrame({
-        "Year": [1, 2],
-        "Buyer Net Worth": [1000, 1500],
-        "Renter Net Worth": [900, 1400],
-        "Buyer Home Equity": [300, 700],
-        "Buyer Unrecoverable": [100, 220],
-        "Renter Unrecoverable": [80, 180],
-    })
+    df = pd.DataFrame(
+        {
+            "Year": [1, 2],
+            "Buyer Net Worth": [1000, 1500],
+            "Renter Net Worth": [900, 1400],
+            "Buyer Home Equity": [300, 700],
+            "Buyer Unrecoverable": [100, 220],
+            "Renter Unrecoverable": [80, 180],
+        }
+    )
     _ = build_pdf_report(df, {"years": 2, "province": "ON", "price": 1, "down": 1})
     html = captured["html"] or ""
-    assert "Data Availability Notes" in html
-    assert "could not be rendered" in html
+    assert "Chart unavailable" in html
+    assert "<img" not in html
 
 
 @pytest.mark.parametrize(
@@ -262,7 +262,9 @@ def test_build_pdf_report_shows_data_availability_notes_when_charts_missing(monk
         (150_000, 151_000, "verdict-neutral", "Outcomes are approximately equal"),
     ],
 )
-def test_build_pdf_report_golden_verdict_snapshots(monkeypatch, buyer_last, renter_last, expected_class, expected_phrase):
+def test_build_pdf_report_golden_verdict_snapshots(
+    monkeypatch, buyer_last, renter_last, expected_class, expected_phrase
+):
     captured = {"html": None}
 
     class _FakeHTML:
@@ -295,9 +297,7 @@ def test_build_pdf_report_golden_verdict_snapshots(monkeypatch, buyer_last, rent
     # Golden-ish structural assertions for representative buy/rent/tie outcomes.
     assert expected_class in html
     assert expected_phrase in html
-    assert "Decision Confidence Snapshot" in html
-    assert "<h2>Trends &amp; Milestones</h2>" in html
-    assert "<h2>Ongoing-Cost Context</h2>" in html
+    assert "<h2>Decision timing &amp; confidence</h2>" in html
 
 
 def test_methodology_note_present_in_snapshot(monkeypatch):
@@ -316,16 +316,25 @@ def test_methodology_note_present_in_snapshot(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=_FakeHTML, CSS=_FakeCSS))
 
-    df = pd.DataFrame({
-        "Year": [1, 2],
-        "Buyer Net Worth": [1000, 2000],
-        "Renter Net Worth": [900, 1500],
-        "Buyer Home Equity": [200, 500],
-        "Buyer Unrecoverable": [100, 220],
-        "Renter Unrecoverable": [80, 180],
-    })
+    df = pd.DataFrame(
+        {
+            "Year": [1, 2],
+            "Buyer Net Worth": [1000, 2000],
+            "Renter Net Worth": [900, 1500],
+            "Buyer Home Equity": [200, 500],
+            "Buyer Unrecoverable": [100, 220],
+            "Renter Unrecoverable": [80, 180],
+        }
+    )
 
     _ = build_pdf_report(df, {"years": 2, "province": "ON", "price": 1, "down": 1})
     html = captured["html"] or ""
-    assert "Methodology & Confidence Legend" in html
-    assert "Confidence is based on absolute terminal net-worth gap" in html
+    assert "Confidence is High when |Δ| ≥ $50k" in html
+    assert "<!--" not in html
+
+
+def test_report_source_has_no_garbled_characters():
+    from rbv.ui import pdf_report
+
+    source = Path(pdf_report.__file__).read_text(encoding="utf-8")
+    assert not [c for c in ("â€", "â‰", "Â·", "Î”") if c in source]

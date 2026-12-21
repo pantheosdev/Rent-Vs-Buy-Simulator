@@ -15,9 +15,9 @@ This directory contains screenshots and demo media for the README.
 
 Option A — Playwright (automated):
 ```bash
-python tools/visual_regression/vr_playwright.py --smoke
+make browser
 ```
-Then copy the relevant PNGs from `tools/visual_regression/output/` to this directory.
+Then copy the relevant PNGs from `tools/browser_output/` to this directory.
 
 Option B — Manual:
 1. Run `streamlit run app.py`

@@ -1,25 +1,21 @@
-.PHONY: run qa preflight preflight-fast build-release vr-smoke vr-update vr-compare
+.PHONY: run check browser lock build-release
 
 run:
 	streamlit run app.py
 
-qa:
+# Everything CI runs, except the browser check
+check:
+	ruff format --check .
+	ruff check .
+	mypy rbv
 	python run_all_qa.py
+	pytest -q
 
-preflight:
-	python scripts/preflight.py --run-vr-smoke
+browser:
+	python tools/browser_check.py
 
-preflight-fast:
-	python scripts/preflight.py
+lock:
+	uv pip compile -q --universal --python-version 3.11 --upgrade requirements.txt -o requirements.lock --custom-compile-command "make lock"
 
 build-release:
 	python scripts/build_release_zip.py --name rent-vs-buy-simulator
-
-vr-smoke:
-	python tools/visual_regression/vr_playwright.py --smoke
-
-vr-update:
-	python tools/visual_regression/vr_playwright.py --update-baseline
-
-vr-compare:
-	python tools/visual_regression/vr_playwright.py

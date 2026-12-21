@@ -22,9 +22,8 @@ Thumbs.db
 # Logs / outputs
 *.log
 
-# Visual regression artifacts (keep baseline tracked)
-tools/visual_regression/output/
-tools/visual_regression/diffs/
+# Browser check screenshots
+tools/browser_output/
 
 # QA artifacts
 rbv/qa/_artifacts/

@@ -68,17 +68,20 @@ class TestBCPTT:
 class TestCalcTransferTax:
     """calc_transfer_tax dispatcher for all provinces."""
 
-    @pytest.mark.parametrize("province", [
-        "Ontario",
-        "British Columbia",
-        "Alberta",
-        "Quebec",
-        "Manitoba",
-        "Nova Scotia",
-        "New Brunswick",
-        "Prince Edward Island",
-        "Newfoundland and Labrador",
-    ])
+    @pytest.mark.parametrize(
+        "province",
+        [
+            "Ontario",
+            "British Columbia",
+            "Alberta",
+            "Quebec",
+            "Manitoba",
+            "Nova Scotia",
+            "New Brunswick",
+            "Prince Edward Island",
+            "Newfoundland and Labrador",
+        ],
+    )
     def test_all_provinces_return_dict(self, province: str) -> None:
         result = calc_transfer_tax(province, 500_000, first_time_buyer=False, toronto_property=False)
         assert isinstance(result, dict)

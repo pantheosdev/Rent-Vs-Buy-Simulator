@@ -15,10 +15,12 @@ from rbv.core.equity_monitor import detect_negative_equity, format_underwater_wa
 
 def main(argv: list[str] | None = None):
     # --- Case 1: all positive equity ---
-    df_pos = pd.DataFrame({
-        "Month": [1, 2, 3, 4],
-        "Buyer Home Equity": [10000.0, 15000.0, 20000.0, 25000.0],
-    })
+    df_pos = pd.DataFrame(
+        {
+            "Month": [1, 2, 3, 4],
+            "Buyer Home Equity": [10000.0, 15000.0, 20000.0, 25000.0],
+        }
+    )
     r = detect_negative_equity(df_pos)
     assert r["has_negative_equity"] is False
     assert r["first_underwater_month"] is None
@@ -28,10 +30,12 @@ def main(argv: list[str] | None = None):
     assert r["pct_months_underwater"] == 0.0
 
     # --- Case 2: equity goes negative mid-simulation ---
-    df_mid = pd.DataFrame({
-        "Month": [1, 2, 3, 4, 5, 6],
-        "Buyer Home Equity": [5000.0, 3000.0, -2000.0, -8000.0, -5000.0, 1000.0],
-    })
+    df_mid = pd.DataFrame(
+        {
+            "Month": [1, 2, 3, 4, 5, 6],
+            "Buyer Home Equity": [5000.0, 3000.0, -2000.0, -8000.0, -5000.0, 1000.0],
+        }
+    )
     r = detect_negative_equity(df_mid)
     assert r["has_negative_equity"] is True
     assert r["first_underwater_month"] == 3
@@ -41,10 +45,12 @@ def main(argv: list[str] | None = None):
     assert abs(r["pct_months_underwater"] - 3 / 6) < 1e-9
 
     # --- Case 3: equity is negative throughout ---
-    df_all_neg = pd.DataFrame({
-        "Month": [1, 2, 3],
-        "Buyer Home Equity": [-1000.0, -2000.0, -3000.0],
-    })
+    df_all_neg = pd.DataFrame(
+        {
+            "Month": [1, 2, 3],
+            "Buyer Home Equity": [-1000.0, -2000.0, -3000.0],
+        }
+    )
     r = detect_negative_equity(df_all_neg)
     assert r["has_negative_equity"] is True
     assert r["first_underwater_month"] == 1
@@ -54,10 +60,12 @@ def main(argv: list[str] | None = None):
     assert r["pct_months_underwater"] == 1.0
 
     # --- Case 4: DataFrame missing equity column ---
-    df_no_col = pd.DataFrame({
-        "Month": [1, 2, 3],
-        "Something Else": [100.0, 200.0, 300.0],
-    })
+    df_no_col = pd.DataFrame(
+        {
+            "Month": [1, 2, 3],
+            "Something Else": [100.0, 200.0, 300.0],
+        }
+    )
     r = detect_negative_equity(df_no_col)
     assert r["has_negative_equity"] is False
     assert r["first_underwater_month"] is None

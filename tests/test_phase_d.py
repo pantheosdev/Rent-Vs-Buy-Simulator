@@ -204,6 +204,7 @@ class TestIRD:
         assert penalty > 0.0
         # 3-month interest: 400k × (monthly rate at 4.5%) × 3
         from rbv.core.mortgage import _annual_nominal_pct_to_monthly_rate
+
         mr = _annual_nominal_pct_to_monthly_rate(4.5, canadian=True)
         expected_3mo = 400_000.0 * mr * 3.0
         assert penalty == pytest.approx(expected_3mo, rel=1e-4)
@@ -319,9 +320,7 @@ _BASE_CFG = {
 
 def _run(extra: dict):
     cfg = {**_BASE_CFG, **extra}
-    df, close_cash, pmt, win_pct = run_simulation_core(
-        cfg, 7.0, 7.0, 3.0, False, False, 0.0
-    )
+    df, close_cash, pmt, win_pct = run_simulation_core(cfg, 7.0, 7.0, 3.0, False, False, 0.0)
     return df, close_cash, pmt
 
 
@@ -340,10 +339,12 @@ class TestEnginePhaseD:
     def test_hbp_withdrawal_reduces_buyer_nw_late(self):
         """HBP repayment is a buyer cost → reduces buyer NW slightly vs baseline."""
         df_base, _, _ = _run({})
-        df_hbp, _, _ = _run({
-            "hbp_enabled": True,
-            "hbp_withdrawal": 60_000.0,
-        })
+        df_hbp, _, _ = _run(
+            {
+                "hbp_enabled": True,
+                "hbp_withdrawal": 60_000.0,
+            }
+        )
         # Down is same (HBP added to down, mortgage recalculated, but our fixture down_use starts same)
         # The HBP repayment adds cost to buyer, reducing final NW
         b_base = df_base.iloc[-1]["Buyer Net Worth"]
@@ -355,11 +356,13 @@ class TestEnginePhaseD:
     def test_ird_penalty_reduces_buyer_nw(self):
         """IRD penalty at terminal month reduces buyer NW."""
         df_base, _, _ = _run({})
-        df_ird, _, _ = _run({
-            "ird_enabled": True,
-            "mortgage_term_months": 60,  # 5-year term
-            "ird_rate_drop_pp": 1.5,
-        })
+        df_ird, _, _ = _run(
+            {
+                "ird_enabled": True,
+                "mortgage_term_months": 60,  # 5-year term
+                "ird_rate_drop_pp": 1.5,
+            }
+        )
         b_base = df_base.iloc[-1]["Buyer Net Worth"]
         b_ird = df_ird.iloc[-1]["Buyer Net Worth"]
         # Sim is 5 years (60 months) = same as term → no IRD (elapsed == term)
@@ -369,22 +372,28 @@ class TestEnginePhaseD:
     def test_ird_penalty_when_horizon_shorter_than_term_requires_sale(self):
         """IRD penalty should apply only when the modeled scenario actually sells at horizon."""
         df_base, _, _ = _run({"years": 3, "assume_sale_end": False})
-        df_ird_no_sale, _, _ = _run({
-            "years": 3,
-            "assume_sale_end": False,
-            "ird_enabled": True,
-            "mortgage_term_months": 60,
-            "ird_rate_drop_pp": 1.5,
-        })
-        assert df_ird_no_sale.iloc[-1]["Buyer Net Worth"] == pytest.approx(df_base.iloc[-1]["Buyer Net Worth"], rel=1e-8)
+        df_ird_no_sale, _, _ = _run(
+            {
+                "years": 3,
+                "assume_sale_end": False,
+                "ird_enabled": True,
+                "mortgage_term_months": 60,
+                "ird_rate_drop_pp": 1.5,
+            }
+        )
+        assert df_ird_no_sale.iloc[-1]["Buyer Net Worth"] == pytest.approx(
+            df_base.iloc[-1]["Buyer Net Worth"], rel=1e-8
+        )
 
-        df_ird_sale, _, _ = _run({
-            "years": 3,
-            "assume_sale_end": True,
-            "ird_enabled": True,
-            "mortgage_term_months": 60,
-            "ird_rate_drop_pp": 1.5,
-        })
+        df_ird_sale, _, _ = _run(
+            {
+                "years": 3,
+                "assume_sale_end": True,
+                "ird_enabled": True,
+                "mortgage_term_months": 60,
+                "ird_rate_drop_pp": 1.5,
+            }
+        )
         assert df_ird_sale.iloc[-1]["Buyer Net Worth"] < df_base.iloc[-1]["Buyer Net Worth"]
 
     def test_phase_d_attrs_present(self):
@@ -395,12 +404,14 @@ class TestEnginePhaseD:
 
     def test_fhsa_supplement_no_crash(self):
         """FHSA with valid inputs runs without error."""
-        df, _, _ = _run({
-            "fhsa_enabled": True,
-            "fhsa_annual_contribution": 8_000.0,
-            "fhsa_years_contributed": 3,
-            "fhsa_return_pct": 5.0,
-            "fhsa_marginal_tax_rate_pct": 40.0,
-            "asof_date": "2026-01-01",
-        })
+        df, _, _ = _run(
+            {
+                "fhsa_enabled": True,
+                "fhsa_annual_contribution": 8_000.0,
+                "fhsa_years_contributed": 3,
+                "fhsa_return_pct": 5.0,
+                "fhsa_marginal_tax_rate_pct": 40.0,
+                "asof_date": "2026-01-01",
+            }
+        )
         assert len(df) == _BASE_CFG["years"] * 12
