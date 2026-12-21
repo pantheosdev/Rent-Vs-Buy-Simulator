@@ -1,4 +1,8 @@
 # Changelog
+## v2.96.1 (2026-12-21)
+
+- Home Buyers' Plan: first withdrawals up to December 31, 2028 now start repayment in the fifth year. The app still used the old end date of December 31, 2025, so it started repayments three years early.
+
 ## v2.96.0 (2026-12-21)
 
 - PDF report: dashes, "≥" and "·" no longer appear as garbled characters; moving frequency shows "Never" when set to never.

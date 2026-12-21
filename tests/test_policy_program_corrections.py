@@ -102,8 +102,9 @@ def test_toronto_mnrst_applies_from_2025_01_01() -> None:
 def test_hbp_grace_years_temp_relief_window() -> None:
     assert hbp_grace_years(dt.date(2021, 12, 31)) == 2
     assert hbp_grace_years(dt.date(2022, 1, 1)) == 5
-    assert hbp_grace_years(dt.date(2025, 12, 31)) == 5
-    assert hbp_grace_years(dt.date(2026, 1, 1)) == 2
+    assert hbp_grace_years(dt.date(2026, 1, 1)) == 5  # extended by Bill C-30
+    assert hbp_grace_years(dt.date(2028, 12, 31)) == 5
+    assert hbp_grace_years(dt.date(2029, 1, 1)) == 2
 
 
 def test_engine_hbp_limit_and_repayment_start_are_asof_date_aware() -> None:
@@ -127,7 +128,17 @@ def test_engine_hbp_limit_and_repayment_start_are_asof_date_aware() -> None:
         }
     )
     assert df_new.attrs["phase_d_hbp_withdrawal"] == pytest.approx(60_000.0)
-    assert df_new.attrs["phase_d_hbp_repayment_start_month"] == 25
+    assert df_new.attrs["phase_d_hbp_repayment_start_month"] == 61
+
+    df_later, _, _, _ = _run(
+        {
+            "asof_date": "2029-01-01",
+            "hbp_enabled": True,
+            "hbp_withdrawal": 60_000.0,
+            "first_time": True,
+        }
+    )
+    assert df_later.attrs["phase_d_hbp_repayment_start_month"] == 25
 
 
 def test_engine_hbp_and_fhsa_require_first_time_buyer_flag() -> None:
