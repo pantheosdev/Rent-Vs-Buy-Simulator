@@ -27,7 +27,7 @@ For the underlying mathematics see [METHODOLOGY.md](METHODOLOGY.md).
 | **Budget mode** | Income-based affordability pre-screening |
 | **Insured 30-year amortization** | Date-aware eligibility: FTB and/or new-build (2024 policy schedule) |
 | **Foreign buyer taxes** | BC APTT (20%) and Ontario NRST (25%) — opt-in, date-aware rate history |
-| **RRSP Home Buyers' Plan (HBP)** | Withdrawal up to $60k (post-2024-04-16) / $35k (prior) toward down payment; 15-year repayment obligation modeled as monthly buyer cash outflow with 2-year grace period |
+| **RRSP Home Buyers' Plan (HBP)** | Withdrawal up to $60k (post-2024-04-16) / $35k (prior) toward down payment; 15-year repayments modeled as a monthly buyer cash outflow that goes back into the buyer's own RRSP, so they are not counted as a cost |
 | **FHSA (First Home Savings Account)** | Pre-purchase tax-advantaged accumulation ($8k/yr, $40k lifetime, available since 2023-04-01); balance applied to down payment supplement with contribution deduction credit |
 | **Mortgage prepayment penalty (IRD)** | Opt-in modeling of the Interest Rate Differential penalty when selling before the mortgage term ends; uses max(3-month interest, IRD) formula |
 
@@ -46,7 +46,7 @@ For the underlying mathematics see [METHODOLOGY.md](METHODOLOGY.md).
 
 ### Government Programs & Accounts
 
-- **HBP is modeled as full-repayment scenario** — the simulation assumes the buyer makes all 15-year HBP repayments on schedule. If repayments are missed, CRA adds the shortfall to taxable income; that income inclusion is not modeled here.
+- **HBP is modeled as full-repayment scenario** — the simulation assumes the buyer makes all 15-year HBP repayments on schedule. If repayments are missed, CRA adds the shortfall to taxable income; that income inclusion is not modeled here. RRSP money is taxed the same way as the renter's portfolio, so tax-deferral differences are not captured.
 - **FHSA is a first-order estimate** — the FHSA balance and tax savings are computed using a simplified compound-growth model. Actual results depend on investment choices, contribution timing, and tax-year deduction elections.
 - **Foreign buyer tax exemptions not modeled** — both BC and Ontario have exemption criteria (e.g., certain visa categories, nominees, spouses of citizens). The simulator applies the full rate when the "foreign buyer" toggle is enabled; users must self-screen for eligibility.
 

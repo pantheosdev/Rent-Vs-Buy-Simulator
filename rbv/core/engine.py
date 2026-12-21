@@ -6,15 +6,18 @@
 import math
 import re
 import warnings as _warnings
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
 from .government_programs import (
+    HBP_REPAYMENT_YEARS,
     fhsa_balance,
     fhsa_tax_savings,
     hbp_grace_years,
     hbp_max_withdrawal,
+    hbp_monthly_repayment,
     hbp_repayment_monthly_schedule,
 )
 from .mortgage import (
@@ -382,6 +385,9 @@ def _run_monte_carlo_vectorized(
 
     # State arrays (float64 for stability; stored paths float32)
     init_r = float(down) + (float(close) if rent_closing else 0.0)
+    # Closing costs count once. When the renter invests that cash, the gap is already on the
+    # renter's side, so also deducting it from the buyer would double count it.
+    buyer_close_charge = 0.0 if rent_closing else float(close)
     r_nw = np.full(num_sims, init_r, dtype=np.float64)
     b_nw = np.zeros(num_sims, dtype=np.float64)
 
@@ -613,7 +619,6 @@ def _run_monte_carlo_vectorized(
             + h_ins_paid
             + o_util_paid
             + m_special
-            + _hbp_repay_det
             + _ird_det
         )
 
@@ -722,6 +727,11 @@ def _run_monte_carlo_vectorized(
                 b_basis[~mask] += d2
                 b_cash[~mask] += d2
 
+        # HBP repayments go back into the buyer's own RRSP: a cash outflow, but not a cost.
+        if _hbp_repay_det > 0:
+            b_nw += _hbp_repay_det
+            b_basis += _hbp_repay_det
+
         # Apply growth
         # Cash (r_cash/b_cash) earns 0% return, so we only apply market growth to the invested portion.
         r_nw = (r_nw - r_cash) * r_growth + r_cash
@@ -773,7 +783,7 @@ def _run_monte_carlo_vectorized(
         # Buyer net worth should reflect closing costs paid at purchase.
         # IRD penalty is deducted from equity at the terminal month (sale cost).
         _ird_det_deduct = _ird_det if m == months else 0.0
-        b_val = (c_home - float(c_mort)) + b_nw - float(close) - exit_cost - float(exit_legal_fee) - _ird_det_deduct
+        b_val = (c_home - float(c_mort)) + b_nw - buyer_close_charge - exit_cost - float(exit_legal_fee) - _ird_det_deduct
         b_unrec = cum_b_op + float(close) + exit_cost + float(exit_legal_fee)
 
         # Store paths (full output mode only)
@@ -924,10 +934,11 @@ def _run_monte_carlo_vectorized(
                 b_liq_vals = (
                     np.asarray(home_cash, dtype=np.float64)
                     + np.asarray(b_port_after_tax, dtype=np.float64)
-                    - np.asarray(close, dtype=np.float64)
+                    - buyer_close_charge
                     - np.asarray(exit_cost_final, dtype=np.float64)
                     - float(exit_legal_fee_final)
                     - np.asarray(home_tax_final, dtype=np.float64)
+                    - (float(prepayment_penalty_amount) if bool(assume_sale_end) else 0.0)
                 )
                 r_liq_vals = r_port_after_tax
 
@@ -1189,6 +1200,11 @@ def _run_monte_carlo_vectorized(
                 reg_shelter_enabled,
                 reg_initial_room,
                 reg_annual_room,
+                is_principal_residence,
+                hbp_monthly_cost,
+                hbp_repayment_start_month,
+                hbp_repayment_end_month,
+                prepayment_penalty_amount,
             )
             b_ok = np.allclose(
                 df["Buyer Net Worth"].to_numpy(dtype=np.float64),
@@ -1280,10 +1296,11 @@ def _run_monte_carlo_vectorized(
             b_liq_vals = (
                 np.asarray(home_cash, dtype=np.float64)
                 + np.asarray(b_port_after_tax, dtype=np.float64)
-                - np.asarray(close, dtype=np.float64)
+                - buyer_close_charge
                 - np.asarray(exit_cost_final, dtype=np.float64)
                 - float(exit_legal_fee_final)
                 - np.asarray(home_tax_final, dtype=np.float64)
+                - (float(prepayment_penalty_amount) if bool(assume_sale_end) else 0.0)
             )
             r_liq_vals = r_port_after_tax
 
@@ -1346,6 +1363,161 @@ def _run_monte_carlo_vectorized(
         pass
 
     return df, win_pct
+
+
+@dataclass(frozen=True)
+class _PurchasePrograms:
+    """Purchase figures after foreign-buyer tax, HBP, FHSA and the prepayment penalty."""
+
+    down: float
+    close: float
+    mort: float
+    pmt: float
+    foreign_tax: float
+    foreign_tax_provincial: float
+    foreign_tax_municipal: float
+    hbp_eligible: bool
+    hbp_withdrawal: float
+    hbp_monthly_repayment: float
+    hbp_start_month: int
+    hbp_end_month: int
+    fhsa_eligible: bool
+    fhsa_supplement: float
+    fhsa_tax_saving: float
+    ird_penalty: float
+
+
+def _apply_purchase_programs(
+    cfg: dict,
+    *,
+    price: float,
+    down: float,
+    close: float,
+    mort: float,
+    pst: float,
+    pmt: float,
+    mr: float,
+    nm: int,
+    years: int,
+    rate_pct: float,
+    canadian_compounding: bool,
+    assume_sale_end: bool,
+) -> _PurchasePrograms:
+    """Apply optional programs and penalties to the purchase.
+
+    The headline run, Monte Carlo and the heatmap all call this, so they cannot
+    disagree about which programs are in effect.
+    """
+    asof = _cfg_asof_date(cfg, default_today=True)
+    province = str(cfg.get("province", "") or "").strip()
+    first_time_buyer = _cfg_bool(cfg, "first_time", "first_time_buyer", default=True)
+
+    # Foreign buyer tax (BC APTT / Ontario NRST / Toronto MNRST)
+    fb_prov = 0.0
+    fb_muni = 0.0
+    if _cfg_bool(cfg, "is_foreign_buyer", default=False):
+        fb_prov = float(price) * float(foreign_buyer_tax_rate(province, asof))
+        fb_muni = float(price) * float(
+            toronto_municipal_non_resident_tax_rate(
+                province,
+                toronto_property=_cfg_bool(cfg, "toronto", default=False),
+                asof_date=asof,
+            )
+        )
+
+    # RRSP Home Buyers' Plan (HBP)
+    hbp_enabled = _cfg_bool(cfg, "hbp_enabled", default=False) and bool(first_time_buyer)
+    hbp_withdrawal = 0.0
+    hbp_monthly = 0.0
+    hbp_start = 0
+    hbp_end = 0
+    if hbp_enabled:
+        limit = hbp_max_withdrawal(asof)
+        hbp_withdrawal = min(
+            max(0.0, _f(cfg.get("hbp_withdrawal", 0.0), 0.0)), _f(cfg.get("hbp_max_withdrawal", limit), limit)
+        )
+        if hbp_withdrawal > 0:
+            grace_default = hbp_grace_years(asof)
+            grace = max(0, _i(cfg.get("hbp_grace_years", grace_default), grace_default))
+            hbp_monthly = hbp_monthly_repayment(hbp_withdrawal)
+            hbp_start = grace * 12 + 1
+            hbp_end = (grace + HBP_REPAYMENT_YEARS) * 12
+
+    # FHSA (First Home Savings Account)
+    fhsa_enabled = _cfg_bool(cfg, "fhsa_enabled", default=False) and bool(first_time_buyer)
+    fhsa_supplement = 0.0
+    fhsa_saving = 0.0
+    if fhsa_enabled:
+        fhsa_supplement, contributed = fhsa_balance(
+            _f(cfg.get("fhsa_annual_contribution", 8_000.0), 8_000.0),
+            _i(cfg.get("fhsa_years_contributed", 0), 0),
+            _f(cfg.get("fhsa_return_pct", 5.0), 5.0),
+            asof_date=asof,
+        )
+        fhsa_saving = fhsa_tax_savings(contributed, _f(cfg.get("fhsa_marginal_tax_rate_pct", 40.0), 40.0))
+
+    # HBP + FHSA money increases the down payment, so the loan and premium change.
+    extra_down = hbp_withdrawal + fhsa_supplement
+    if extra_down > 0:
+        down = min(down + extra_down, price)
+        loan = max(price - down, 0.0)
+        ltv = (loan / price) if price > 0 else 0.0
+        insured = (
+            (price > 0)
+            and (ltv > 0.8)
+            and (price < insured_mortgage_price_cap(asof))
+            and (down + 1e-9 >= min_down_payment_canada(price, asof))
+        )
+        premium = 0.0
+        if insured:
+            source = str(cfg.get("down_payment_source", "Traditional") or "Traditional")
+            premium = loan * cmhc_premium_rate_from_ltv(ltv, source)
+        # Always replace the sales tax charged on the previous premium (zero if no longer insured).
+        close = (close - pst) + premium * mortgage_default_insurance_sales_tax_rate(province, asof)
+        mort = loan + premium
+        pmt = _mortgage_payment(float(mort), float(mr), int(nm)) if mort > 0 else 0.0
+
+    close += fb_prov + fb_muni
+    # FHSA tax savings reduce effective closing cost (treated as a credit at purchase)
+    close = max(0.0, close - fhsa_saving)
+
+    # Prepayment penalty (IRD), only when selling before the mortgage term ends
+    ird_penalty = 0.0
+    if _cfg_bool(cfg, "ird_enabled", default=False) and assume_sale_end and mort > 0:
+        term_months = _i(cfg.get("mortgage_term_months", 60), 60)
+        if years * 12 < term_months:
+            comparison: float | None = _f(cfg.get("ird_comparison_rate_pct", -1.0), -1.0)
+            if comparison is not None and comparison < 0:
+                comparison = None
+            ird_penalty = ird_penalty_for_simulation(
+                original_principal=mort,
+                contract_rate_pct=rate_pct,
+                monthly_payment=pmt,
+                months_elapsed=years * 12,
+                term_months=term_months,
+                comparison_rate_pct=comparison,
+                rate_drop_pp=_f(cfg.get("ird_rate_drop_pp", 1.5), 1.5),
+                canadian_compounding=bool(canadian_compounding),
+            )
+
+    return _PurchasePrograms(
+        down=float(down),
+        close=float(close),
+        mort=float(mort),
+        pmt=float(pmt),
+        foreign_tax=float(fb_prov + fb_muni),
+        foreign_tax_provincial=float(fb_prov),
+        foreign_tax_municipal=float(fb_muni),
+        hbp_eligible=bool(hbp_enabled),
+        hbp_withdrawal=float(hbp_withdrawal),
+        hbp_monthly_repayment=float(hbp_monthly),
+        hbp_start_month=int(hbp_start),
+        hbp_end_month=int(hbp_end),
+        fhsa_eligible=bool(fhsa_enabled),
+        fhsa_supplement=float(fhsa_supplement),
+        fhsa_tax_saving=float(fhsa_saving),
+        ird_penalty=float(ird_penalty),
+    )
 
 
 def run_heatmap_mc_batch(
@@ -1418,6 +1590,8 @@ def run_heatmap_mc_batch(
             if abs(_cap) > 1.0:
                 _cap = _cap / 100.0
             rent_inf_base_dec = min(rent_inf_base_dec, _cap)
+            if y_axis_norm == 'rent_inf':
+                rent_vals_pct = np.minimum(rent_vals_pct, _cap * 100.0)
     except Exception:
         pass
     rent_inf_base_pct_eff = rent_inf_base_dec * 100.0
@@ -1553,13 +1727,33 @@ def run_heatmap_mc_batch(
     else:
         pmt_use = 0.0
 
+    assume_sale_end = _cfg_bool(cfg, "assume_sale_end", default=False)
+    _prog = _apply_purchase_programs(
+        cfg,
+        price=price,
+        down=down,
+        close=close,
+        mort=mort,
+        pst=pst,
+        pmt=pmt_use,
+        mr=mr_use,
+        nm=nm,
+        years=years,
+        rate_pct=mort_rate_nominal_pct_use,
+        canadian_compounding=canadian_compounding,
+        assume_sale_end=assume_sale_end,
+    )
+    down, close, mort, pmt_use = _prog.down, _prog.close, _prog.mort, _prog.pmt
+    # Closing costs count once. When the renter invests that cash, the gap is already on the
+    # renter's side, so also deducting it from the buyer would double count it.
+    buyer_close_charge = 0.0 if bool(rent_closing) else float(close)
+
     # Inflation (kept consistent with run_simulation_core)
     general_inf = _f(cfg.get("general_inf", 0.0), 0.0)
     inf_mo = _annual_effective_dec_to_monthly_eff(general_inf)
     condo_inf = _f(cfg.get("condo_inf", cfg.get("general_inf", 0.0)), 0.0)
     condo_inf_mo = _annual_effective_dec_to_monthly_eff(condo_inf)
 
-    assume_sale_end = _cfg_bool(cfg, "assume_sale_end", default=True)
     home_sale_legal_fee = _f(cfg.get("home_sale_legal_fee", 0.0), 0.0)
 
     # Rent control frequency (cadence in years)
@@ -1640,7 +1834,7 @@ def run_heatmap_mc_batch(
     renter_mu_cells = None
     renter_mo_cells = None
     if renter_ret_cells_pct is not None:
-        rr_dec = np.clip(renter_ret_cells_pct / 100.0, -0.999999, None)
+        rr_dec = np.clip(renter_ret_cells_pct * drag / 100.0, -0.999999, None)
         renter_mo_cells = np.log1p(rr_dec) / 12.0
         renter_mu_cells = renter_mo_cells - 0.5 * (ret_std_mo**2)
 
@@ -1872,10 +2066,10 @@ def run_heatmap_mc_batch(
             )
 
             # HBP repayment (monthly obligation within repayment window)
-            # run_heatmap_mc_batch sweeps appreciation/rent axes; Phase D recurring
-            # costs (HBP repayment, IRD) are not parameterized at the heatmap level.
-            _hbp_repay = 0.0
-            _ird_cost = 0.0
+            _hbp_repay = (
+                _prog.hbp_monthly_repayment if (_prog.hbp_start_month <= m <= _prog.hbp_end_month) else 0.0
+            )
+            _ird_cost = _prog.ird_penalty if m == months else 0.0
 
             # Buyer outflows (arrays per sim×cell)
             b_pmt0 = float(pmt) if float(c_mort) > 0 else 0.0
@@ -1900,7 +2094,6 @@ def run_heatmap_mc_batch(
                 + float(c_h_ins)
                 + float(c_o_util)
                 + m_special
-                + _hbp_repay
                 + _ird_cost
             )
 
@@ -1928,6 +2121,10 @@ def run_heatmap_mc_batch(
                 if np.any(~mask):
                     b_nw[~mask] += -diff[~mask]
                     b_cash[~mask] += -diff[~mask]
+
+            # HBP repayments go back into the buyer's own RRSP: a cash outflow, but not a cost.
+            if _hbp_repay > 0:
+                b_nw += _hbp_repay
 
             # Apply growth
             if bool(invest_diff):
@@ -2036,9 +2233,14 @@ def run_heatmap_mc_batch(
             float(home_sale_legal_fee) if (bool(assume_sale_end) and home_sale_legal_fee is not None) else 0.0
         )
 
-        # IRD penalty not parameterized in run_heatmap_mc_batch (heatmap sweeps
-        # appreciation/rent axes, not Phase D toggles); IRD defaults to 0 here.
-        b_last = (c_home - float(c_mort)) + b_nw - float(close) - exit_cost_final - float(exit_legal_fee_final)
+        b_last = (
+            (c_home - float(c_mort))
+            + b_nw
+            - buyer_close_charge
+            - exit_cost_final
+            - float(exit_legal_fee_final)
+            - _prog.ird_penalty
+        )
         r_last = r_nw
 
         # Mask non-finite
@@ -2293,6 +2495,7 @@ def run_simulation_core(
     # Recompute purchase-sensitive fields canonically when overrides can change closing or financing.
     mort_use = float(mort)
     close_use = float(close)
+    pst_use = float(pst)
 
     _purchase_sensitive_keys = {
         "price",
@@ -2326,6 +2529,7 @@ def run_simulation_core(
             _d_override = derive_purchase_fields(_purchase_cfg, strict=False)
             mort_use = float(_d_override.mort)
             close_use = float(_d_override.close)
+            pst_use = float(_d_override.pst)
         except Exception:
             pass
 
@@ -2412,123 +2616,30 @@ def run_simulation_core(
     reg_initial_room = _f(cfg.get("reg_initial_room", 0.0), 0.0)
     reg_annual_room = _f(cfg.get("reg_annual_room", 0.0), 0.0)
 
-    # --- Phase D: Government Programs & Penalties ---
-
-    # Foreign buyer tax (BC APTT / Ontario NRST / Toronto MNRST)
-    is_foreign_buyer = _cfg_bool(cfg, "is_foreign_buyer", default=False)
-    first_time_buyer = _cfg_bool(cfg, "first_time", "first_time_buyer", default=True)
-    new_construction = _cfg_bool(cfg, "new_construction", "new_build", default=False)
-    _policy_asof = _cfg_asof_date(cfg, default_today=True)
-    _fb_tax_amount = 0.0
-    _fb_tax_provincial = 0.0
-    _fb_tax_municipal = 0.0
-    if is_foreign_buyer:
-        _fb_province = str(cfg.get("province", "") or "").strip()
-        _fb_toronto = _cfg_bool(cfg, "toronto", default=False)
-        _fb_tax_provincial = float(price_use) * float(foreign_buyer_tax_rate(_fb_province, _policy_asof))
-        _fb_tax_municipal = float(price_use) * float(
-            toronto_municipal_non_resident_tax_rate(
-                _fb_province,
-                toronto_property=_fb_toronto,
-                asof_date=_policy_asof,
-            )
-        )
-        _fb_tax_amount = _fb_tax_provincial + _fb_tax_municipal
-
-    # RRSP Home Buyers' Plan (HBP)
-    hbp_enabled = _cfg_bool(cfg, "hbp_enabled", default=False) and bool(first_time_buyer)
-    hbp_withdrawal = 0.0
-    hbp_monthly_cost = 0.0
-    hbp_repayment_start_month = 0
-    hbp_repayment_end_month = 0
-    if hbp_enabled:
-        _hbp_limit_default = hbp_max_withdrawal(_policy_asof)
-        _hbp_max = _f(cfg.get("hbp_max_withdrawal", _hbp_limit_default), _hbp_limit_default)
-        hbp_withdrawal = min(max(0.0, _f(cfg.get("hbp_withdrawal", 0.0), 0.0)), _hbp_max)
-        if hbp_withdrawal > 0:
-            from .government_programs import HBP_REPAYMENT_YEARS, hbp_monthly_repayment
-
-            hbp_monthly_cost = hbp_monthly_repayment(hbp_withdrawal)
-            _grace_default = hbp_grace_years(_policy_asof)
-            _grace = max(0, _i(cfg.get("hbp_grace_years", _grace_default), _grace_default))
-            hbp_repayment_start_month = _grace * 12 + 1
-            hbp_repayment_end_month = (_grace + HBP_REPAYMENT_YEARS) * 12
-
-    # FHSA (First Home Savings Account)
-    fhsa_enabled = _cfg_bool(cfg, "fhsa_enabled", default=False) and bool(first_time_buyer)
-    fhsa_supplement = 0.0
-    fhsa_tax_saving = 0.0
-    if fhsa_enabled:
-        _fhsa_contrib = _f(cfg.get("fhsa_annual_contribution", 8_000.0), 8_000.0)
-        _fhsa_years = _i(cfg.get("fhsa_years_contributed", 0), 0)
-        _fhsa_ret = _f(cfg.get("fhsa_return_pct", 5.0), 5.0)
-        _fhsa_mtr = _f(cfg.get("fhsa_marginal_tax_rate_pct", 40.0), 40.0)
-        fhsa_supplement, _fhsa_cumulative = fhsa_balance(_fhsa_contrib, _fhsa_years, _fhsa_ret, asof_date=_policy_asof)
-        fhsa_tax_saving = fhsa_tax_savings(_fhsa_cumulative, _fhsa_mtr)
-
-    # Adjust down payment and mortgage for HBP + FHSA supplements
-    _extra_down = hbp_withdrawal + fhsa_supplement
-    if _extra_down > 0:
-        _new_down = min(down_use + _extra_down, price_use)
-        _down_delta = _new_down - down_use
-        down_use = _new_down
-        # Recompute loan and mortgage principal
-        loan_use = max(price_use - down_use, 0.0)
-        ltv_use = (loan_use / price_use) if price_use > 0 else 0.0
-        # Re-check CMHC eligibility with new LTV
-        _asof_hbp = _policy_asof
-        _price_cap_hbp = insured_mortgage_price_cap(_asof_hbp)
-        _min_down_hbp = min_down_payment_canada(price_use, _asof_hbp)
-        _cmhc_elig = (
-            (price_use > 0) and (ltv_use > 0.8) and (price_use < _price_cap_hbp) and (down_use + 1e-9 >= _min_down_hbp)
-        )
-        if _cmhc_elig:
-            _dp_src = str(cfg.get("down_payment_source", "Traditional") or "Traditional")
-            _cmhc_r = cmhc_premium_rate_from_ltv(ltv_use, _dp_src)
-            _prem = loan_use * _cmhc_r
-            _prov2 = str(cfg.get("province", "") or "").strip()
-            _pst2 = mortgage_default_insurance_sales_tax_rate(_prov2, _asof_hbp)
-            _pst_amt2 = _prem * _pst2
-            close_use = (close_use - pst) + _pst_amt2
-            mort_use = loan_use + _prem
-        else:
-            mort_use = loan_use
-        # Recompute payment
-        mr_use = _clamp_monthly_rate(
-            float(_annual_nominal_pct_to_monthly_rate(mort_rate_nominal_pct_use, canadian_compounding))
-        )
-        if mort_use > 0:
-            pmt_use = _mortgage_payment(float(mort_use), float(mr_use), int(nm))
-        else:
-            pmt_use = 0.0
-
-    # Add foreign buyer tax to closing costs
-    close_use += _fb_tax_amount
-
-    # FHSA tax savings reduce effective closing cost (treat as a credit at purchase)
-    close_use = max(0.0, close_use - fhsa_tax_saving)
-
-    # IRD prepayment penalty
-    ird_enabled = _cfg_bool(cfg, "ird_enabled", default=False)
-    prepayment_penalty_amount = 0.0
-    if ird_enabled and assume_sale_end and mort_use > 0:
-        _mort_term_months = _i(cfg.get("mortgage_term_months", 60), 60)
-        _sim_months = years * 12
-        if _sim_months < _mort_term_months:
-            _ird_comparison_rate = _f(cfg.get("ird_comparison_rate_pct", -1.0), -1.0)
-            _ird_rate_drop = _f(cfg.get("ird_rate_drop_pp", 1.5), 1.5)
-            if _ird_comparison_rate < 0:
-                _ird_comparison_rate = None
-            prepayment_penalty_amount = ird_penalty_for_simulation(
-                original_principal=mort_use,
-                contract_rate_pct=mort_rate_nominal_pct_use,
-                monthly_payment=pmt_use,
-                months_elapsed=_sim_months,
-                term_months=_mort_term_months,
-                comparison_rate_pct=_ird_comparison_rate,
-                rate_drop_pp=_ird_rate_drop,
-                canadian_compounding=bool(canadian_compounding),
-            )
+    # --- Phase D: Government Programs & Penalties (shared with the heatmap) ---
+    _prog = _apply_purchase_programs(
+        cfg,
+        price=price_use,
+        down=down_use,
+        close=close_use,
+        mort=mort_use,
+        pst=pst_use,
+        pmt=pmt_use,
+        mr=mr_use,
+        nm=nm,
+        years=years,
+        rate_pct=mort_rate_nominal_pct_use,
+        canadian_compounding=canadian_compounding,
+        assume_sale_end=assume_sale_end,
+    )
+    down_use = _prog.down
+    close_use = _prog.close
+    mort_use = _prog.mort
+    pmt_use = _prog.pmt
+    hbp_monthly_cost = _prog.hbp_monthly_repayment
+    hbp_repayment_start_month = _prog.hbp_start_month
+    hbp_repayment_end_month = _prog.hbp_end_month
+    prepayment_penalty_amount = _prog.ird_penalty
 
     prop_tax_growth_model = str(cfg.get("prop_tax_growth_model", "Hybrid (recommended for Toronto)"))
     prop_tax_hybrid_addon_pct = _f(cfg.get("prop_tax_hybrid_addon_pct", 0.5), 0.5)
@@ -2972,17 +3083,17 @@ def run_simulation_core(
 
     # Attach Phase D metadata to df for UI consumption
     try:
-        df.attrs["phase_d_foreign_buyer_tax"] = float(_fb_tax_amount)
-        df.attrs["phase_d_foreign_buyer_tax_provincial"] = float(_fb_tax_provincial)
-        df.attrs["phase_d_foreign_buyer_tax_municipal"] = float(_fb_tax_municipal)
-        df.attrs["phase_d_hbp_eligible"] = bool(hbp_enabled)
-        df.attrs["phase_d_hbp_withdrawal"] = float(hbp_withdrawal)
+        df.attrs["phase_d_foreign_buyer_tax"] = _prog.foreign_tax
+        df.attrs["phase_d_foreign_buyer_tax_provincial"] = _prog.foreign_tax_provincial
+        df.attrs["phase_d_foreign_buyer_tax_municipal"] = _prog.foreign_tax_municipal
+        df.attrs["phase_d_hbp_eligible"] = _prog.hbp_eligible
+        df.attrs["phase_d_hbp_withdrawal"] = _prog.hbp_withdrawal
         df.attrs["phase_d_hbp_monthly_cost"] = float(hbp_monthly_cost)
         df.attrs["phase_d_hbp_repayment_start_month"] = int(hbp_repayment_start_month)
         df.attrs["phase_d_hbp_repayment_end_month"] = int(hbp_repayment_end_month)
-        df.attrs["phase_d_fhsa_eligible"] = bool(fhsa_enabled)
-        df.attrs["phase_d_fhsa_supplement"] = float(fhsa_supplement)
-        df.attrs["phase_d_fhsa_tax_saving"] = float(fhsa_tax_saving)
+        df.attrs["phase_d_fhsa_eligible"] = _prog.fhsa_eligible
+        df.attrs["phase_d_fhsa_supplement"] = _prog.fhsa_supplement
+        df.attrs["phase_d_fhsa_tax_saving"] = _prog.fhsa_tax_saving
         df.attrs["phase_d_ird_penalty"] = float(prepayment_penalty_amount)
 
         # Headless-derived purchase metadata (non-UI callers missing cfg.mort/pst/close)
@@ -3112,6 +3223,9 @@ def simulate_single(
     # RENTER CAPITAL LOGIC
     r_nw = (down + close) if rent_closing else down
     b_nw = 0.0
+    # Closing costs count once. When the renter invests that cash, the gap is already on the
+    # renter's side, so also deducting it from the buyer would double count it.
+    buyer_close_charge = 0.0 if rent_closing else float(close)
 
     # Track taxable cost-basis for deferred capital gains / liquidation view
     r_basis = float(r_nw)  # renter portfolio principal (initial)
@@ -3273,7 +3387,7 @@ def simulate_single(
         _ird_cost = (
             float(prepayment_penalty_amount) if (float(prepayment_penalty_amount) > 0 and m == years * 12) else 0.0
         )
-        b_op = inte + m_tax + m_maint + m_repair + c_condo + c_h_ins + c_o_util + m_special + _hbp_repay + _ird_cost
+        b_op = inte + m_tax + m_maint + m_repair + c_condo + c_h_ins + c_o_util + m_special + _ird_cost
 
         rent_paid = c_rent
         condo_paid = c_condo
@@ -3365,6 +3479,10 @@ def simulate_single(
                 b_basis += abs(diff)
                 b_cash += abs(diff)
 
+        # HBP repayments go back into the buyer's own RRSP: a cash outflow, but not a cost.
+        b_nw += _hbp_repay
+        b_basis += _hbp_repay
+
         # Apply growth (cash earns 0%, only invested portion grows)
         r_nw = (r_nw - r_cash) * r_growth + r_cash
         b_nw = (b_nw - b_cash) * b_growth + b_cash
@@ -3414,7 +3532,7 @@ def simulate_single(
         )
         # IRD prepayment penalty: deducted from equity at the terminal month (a sale cost).
         _ird_deduct = _ird_cost if m == years * 12 else 0.0
-        b_val = (c_home - c_mort) + b_nw - float(close) - exit_cost - exit_legal_fee - _ird_deduct
+        b_val = (c_home - c_mort) + b_nw - buyer_close_charge - exit_cost - exit_legal_fee - _ird_deduct
 
         # Optional after-tax liquidation view at horizon
         b_liq = None
@@ -3460,8 +3578,12 @@ def simulate_single(
                 home_gain = max(0.0, home_proceeds_net - float(home_acb))
                 home_tax = float(_cg_tax_due(home_gain, eff_home_cg, cg_inclusion_policy, cg_inclusion_threshold))
 
-            home_cash = ((c_home - c_mort) - exit_cost - exit_legal_fee - home_tax) if bool(assume_sale_end) else 0.0
-            b_liq = home_cash + b_port_after_tax - float(close)
+            home_cash = (
+                ((c_home - c_mort) - exit_cost - exit_legal_fee - home_tax - _ird_deduct)
+                if bool(assume_sale_end)
+                else 0.0
+            )
+            b_liq = home_cash + b_port_after_tax - buyer_close_charge
             r_liq = r_port_after_tax
 
         cum_b_op += b_op

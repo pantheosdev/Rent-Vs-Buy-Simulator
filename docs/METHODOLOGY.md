@@ -223,6 +223,10 @@ The simulator tracks **two portfolios** simultaneously:
 | Renter | `down_payment + buyer_closing_costs` | `(buyer_monthly_outflow − renter_monthly_outflow)` when `invest_diff = True` |
 | Buyer | `0` | Any monthly surplus the buyer has vs the renter (symmetric) |
 
+Closing costs are counted once. Both households start with the same cash; the buyer spends the closing
+costs and the renter invests them. If "Renter Invests Closing Costs?" is off, the renter starts with the
+down payment only and the closing costs are deducted from the buyer instead.
+
 Both portfolios grow with the same GBM model (same shock draws, same seed), so differences in
 terminal value reflect only the rent-vs-buy structural decision.
 

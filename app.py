@@ -1304,8 +1304,9 @@ def _rbv_compare_recompute_cfg_derived(cfg: dict) -> dict:
             ns_deed_transfer_rate=ns_deed_rate,
         )
         total_ltt_v = float((tt_v or {}).get("total", 0.0) or 0.0)
-        lawyer_v = float(st.session_state.get("purchase_legal_fee", 1500.0) or 1500.0)
-        insp_v = float(st.session_state.get("home_inspection", 500.0) or 500.0)
+        # `out` comes from _build_cfg, which already honours a typed 0.
+        lawyer_v = float(out.get("purchase_legal_fee", 1800.0))
+        insp_v = float(out.get("home_inspection", 500.0))
         other_close_v = float(st.session_state.get("other_closing_costs", 0.0) or 0.0)
         close_v = total_ltt_v + lawyer_v + insp_v + other_close_v + pst_v
         nm_v = max(1, int(amort_v) * 12)
@@ -3756,7 +3757,8 @@ with _prog_row[0]:
         "RRSP HBP",
         tooltip=(
             "Model the RRSP HBP withdrawal (up to $60k post-April 2024, $35k prior) "
-            "used toward the down payment, plus the 15-year repayment obligation. "
+            "used toward the down payment. The 15-year repayments lower monthly cash flow "
+            "but go back into the buyer's own RRSP, so they are not counted as a cost. "
             "Only available to first-time buyers."
         ),
         value=bool(vals.get("hbp_enabled", False)),
@@ -3808,7 +3810,7 @@ if hbp_enabled:
     )
     if hbp_withdrawal > 0:
         _hbp_monthly = hbp_withdrawal / 15.0 / 12.0
-        sidebar_hint(f"Repayment: ${_hbp_monthly:.2f}/mo for 15 yrs (starting yr 3) · adds to down ↑")
+        sidebar_hint(f"Repayment: ${_hbp_monthly:.2f}/mo for 15 yrs (starting yr {_hbp_grace + 1}) · goes back into your own RRSP")
 
 # --- FHSA (First Home Savings Account) sub-options ---
 fhsa_annual_contribution = 8_000.0
@@ -4214,6 +4216,11 @@ def _build_cfg():
             return globals().get(name)
         return st.session_state.get(name, default)
 
+    def _num(key: str, default: float) -> float:
+        """Read a number, falling back only when it is missing (0 is a valid entry)."""
+        val = st.session_state.get(key, None)
+        return float(default) if val in (None, "") else float(val)
+
     # ---- Core inputs (prefer already-computed globals; otherwise fall back to session_state with correct unit conversions)
     years = int(st.session_state.get("years", _g("years", 25)))
     price = float(st.session_state.get("price", _g("price", 800000.0)))
@@ -4439,7 +4446,21 @@ def _build_cfg():
         "discount_rate": float(discount_rate),
         "tax_r": float(tax_r),
         "province": str(province),
-        "first_time": bool(first_time),
+        # Read the saved value first so A/B comparisons use each scenario's own answer.
+        "first_time": bool(st.session_state.get("first_time", first_time)),
+        # Purchase inputs: needed for Toronto's non-resident tax and whenever price or
+        # down payment is changed by a sensitivity run and closing costs are recalculated.
+        "toronto": province == "Ontario" and bool(st.session_state.get("toronto", False)),
+        "purchase_legal_fee": _num("purchase_legal_fee", 1800.0),
+        "home_inspection": _num("home_inspection", 500.0),
+        "other_closing_costs": _num("other_closing_costs", 0.0),
+        "transfer_tax_override": float(transfer_tax_override or 0.0),
+        "assessed_value": (
+            _num("assessed_value", price) if province in ("New Brunswick", "Prince Edward Island") else None
+        ),
+        "ns_deed_transfer_rate": (
+            _num("ns_deed_transfer_rate_pct", 1.5) / 100.0 if province == "Nova Scotia" else None
+        ),
         "new_construction": bool(st.session_state.get("new_construction", False)),
 
         "use_volatility": bool(use_volatility),
@@ -4463,7 +4484,7 @@ def _build_cfg():
 
         "condo_inf": float(condo_inf_val) if condo_inf_val is not None else 0.0,
         "assume_sale_end": bool(assume_sale_end),
-        "is_principal_residence": bool(is_principal_residence),
+        "is_principal_residence": bool(st.session_state.get("is_principal_residence", is_principal_residence)),
         "show_liquidation_view": bool(show_liquidation_view),
         "cg_tax_end": float(cg_tax_end),
         "home_sale_legal_fee": float(home_sale_legal_fee),
@@ -4488,13 +4509,13 @@ def _build_cfg():
         "hbp_enabled": bool(st.session_state.get("hbp_enabled", False)),
         "hbp_withdrawal": float(st.session_state.get("hbp_withdrawal", 0.0) or 0.0),
         "fhsa_enabled": bool(st.session_state.get("fhsa_enabled", False)),
-        "fhsa_annual_contribution": float(st.session_state.get("fhsa_annual_contribution", 8_000.0) or 8_000.0),
+        "fhsa_annual_contribution": _num("fhsa_annual_contribution", 8_000.0),
         "fhsa_years_contributed": int(st.session_state.get("fhsa_years_contributed", 0) or 0),
-        "fhsa_return_pct": float(st.session_state.get("fhsa_return_pct", 5.0) or 5.0),
-        "fhsa_marginal_tax_rate_pct": float(st.session_state.get("fhsa_marginal_tax_rate_pct", 40.0) or 40.0),
+        "fhsa_return_pct": _num("fhsa_return_pct", 5.0),
+        "fhsa_marginal_tax_rate_pct": _num("fhsa_marginal_tax_rate_pct", 40.0),
         "ird_enabled": bool(st.session_state.get("ird_enabled", False)),
         "mortgage_term_months": int(st.session_state.get("mortgage_term_years", 5) or 5) * 12,
-        "ird_rate_drop_pp": float(st.session_state.get("ird_rate_drop_pp", 1.5) or 1.5),
+        "ird_rate_drop_pp": _num("ird_rate_drop_pp", 1.5),
     }
 def run_simulation(buyer_ret_pct, renter_ret_pct, apprec_pct, invest_diff, rent_closing, mkt_corr,
                    force_deterministic=False, mc_seed=None, rate_override_pct=None, rent_inf_override_pct=None,
@@ -5645,6 +5666,16 @@ try:
             _pst = float(pst) if "pst" in globals() else 0.0
             if _pst > 0:
                 _items.append(("PST on CMHC premium", _pst))
+            for _lbl, _attr, _sign in (
+                ("Non-resident tax (provincial)", "phase_d_foreign_buyer_tax_provincial", 1.0),
+                ("Non-resident tax (Toronto)", "phase_d_foreign_buyer_tax_municipal", 1.0),
+                ("Down payment from RRSP (HBP)", "phase_d_hbp_withdrawal", 1.0),
+                ("Down payment from FHSA", "phase_d_fhsa_supplement", 1.0),
+                ("FHSA tax savings", "phase_d_fhsa_tax_saving", -1.0),
+            ):
+                _amt = float(df.attrs.get(_attr, 0.0) or 0.0)
+                if _amt > 0:
+                    _items.append((_lbl, _sign * _amt))
 
             _total_calc = sum(v for _, v in _items)
             _items.append(("Total cash to close", _total_calc))
@@ -6167,7 +6198,10 @@ if tab == _TAB_NET:
     )
     fig.update_yaxes(tickprefix="$", tickformat=",", gridcolor="rgba(255,255,255,0.14)")
     st.plotly_chart(_rbv_apply_plotly_theme(fig, height=400), width="stretch")
-    st.caption("Note: Buyer net worth permanently subtracts one-time closing costs (sunk costs), so it can start negative in Month 1.")
+    if renter_uses_closing_input:
+        st.caption("Note: Both sides start with the same cash. The buyer spends the closing costs; the renter invests them. They are counted once.")
+    else:
+        st.caption("Note: Closing costs are subtracted from the buyer's net worth, and the renter does not invest that money.")
 
     try:
         _rbv_render_compare_preview()
@@ -6877,7 +6911,9 @@ if tab == _TAB_NET:
                 contours=dict(start=0, end=0, size=1, coloring="none"),
                 line=dict(color="rgba(255,255,255,0.85)", width=2, dash="dot"),
                 showscale=False,
-                hoverinfo="skip"
+                hoverinfo="skip",
+                name="Breakeven",
+                showlegend=False,
             ))
 
             # Label near closest-to-zero point
@@ -6913,7 +6949,8 @@ if tab == _TAB_NET:
                     line=dict(color="rgba(255,255,255,0.75)", width=2, dash="dot"),
                     showscale=False,
                     hoverinfo="skip",
-                    name="Win% breakeven"
+                    name="Win% breakeven",
+                    showlegend=False,
                 ))
             except Exception:
                 pass
