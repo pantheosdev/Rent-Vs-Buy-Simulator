@@ -1,4 +1,30 @@
 # Changelog
+## v2.95.0 — Fair comparison fixes
+
+**Results change in this version.** Saved scenarios still open, but their numbers will differ from earlier versions.
+
+### Fixed
+
+- **Closing costs were counted twice** when "Renter Invests Closing Costs?" is on (the default). The renter was given that cash to invest and it was also deducted from the buyer. Every default result was biased against buying by the full closing costs.
+- **HBP repayments were treated as money lost.** They go back into the buyer's own RRSP, so they now lower monthly cash flow without counting as a cost.
+- **Toronto's 10% non-resident tax** was shown on screen but not charged.
+- **Toronto land transfer tax and custom purchase fees** were dropped when a sensitivity run changed the price or down payment.
+- **The heatmap** ignored HBP, FHSA, foreign-buyer tax and the mortgage penalty, and did not apply annual investment tax to the renter on the renter-return axis.
+- **The mortgage penalty** was missing from the after-tax cash-out result.
+- **False "Degenerate MC mismatch" message** when HBP or the mortgage penalty was on.
+- **A typed 0** was replaced by the default for the penalty rate drop, FHSA inputs, and fees in A/B comparisons. A/B comparisons also used the current screen's first-time-buyer and principal-residence answers instead of each scenario's own.
+- Sales tax on an insurance premium stayed in the total when HBP or FHSA money removed the need for insurance.
+- Stray "trace 1" label on the heatmap. The cash-to-close breakdown now lists non-resident tax, HBP and FHSA.
+
+### Changed
+
+- `run_heatmap_mc_batch` now defaults `assume_sale_end` to `False` when it is missing, matching `run_simulation_core`. The app always sets it.
+
+### Tests
+
+- `tests/test_fair_comparison.py`: compares the engine with a separate simple model and checks that every calculation path agrees with each option on.
+- `tests/test_app_wiring.py`: runs the real app and checks the screen against the engine.
+
 ## v2.94.0 — Phase D: Missing Financial Features
 
 ### New Features

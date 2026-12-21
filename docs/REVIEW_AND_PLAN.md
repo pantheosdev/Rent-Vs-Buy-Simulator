@@ -1,6 +1,6 @@
 # Review and plan, December 2026
 
-State reviewed: `main` at fa1d628 (PR #102). This file replaces earlier handoff prompts. No application code was changed during the review.
+State reviewed: `main` at fa1d628 (PR #102). This file replaces earlier handoff prompts. Phase 1 was completed in v2.95.0; the score and bug list below describe the app before it.
 
 ## Score: 48 / 100
 
@@ -23,11 +23,15 @@ The ceiling is 99: future returns, rates and tax rules cannot be known, so no su
 2. **HBP repayments are treated as money lost** (live + engine). They go back into the buyer's own RRSP. A $60,000 withdrawal is penalised by about $179,000 over 25 years at default returns.
 3. **Toronto's 10% non-resident tax is shown but not charged** (live). The screen quotes about $280,000 on an $800,000 home; cash to close rises by $200,000. `_build_cfg` does not pass `toronto`.
 4. **Toronto land transfer tax disappears when price or down payment is overridden** (engine, using the app's input set). Overriding the down payment with its own current value lowers cash to close by $8,000. This affects sensitivity results. Same cause as 3.
-5. **The heatmap ignores HBP, FHSA, foreign-buyer tax and rent control** (engine). It returns the same number with each of them on or off.
+5. **The heatmap ignores HBP, FHSA and foreign-buyer tax** (engine). It returns the same number with each of them on or off. Correction: an earlier version of this list included rent control, but the app does apply that itself.
 6. **The IRD penalty is missing from the after-tax cash-out result** (engine). On and off give the same figure.
 7. **False "Degenerate MC mismatch" error with HBP on** (engine).
 8. **FHSA tax savings are only used to reduce closing costs**, so any excess is lost (code reading).
 9. **Heatmap legend shows a stray "trace 1"** over the colour-bar title (live).
+
+Fixed in v2.95.0: 1 to 7 and 9, plus problems found while fixing them (listed in the changelog). Bug 8 is planned for Phase 4.
+
+Why the old tests missed bug 1: every engine suite ran with "renter invests closing costs" off, while the app has it on.
 
 ## Product problem
 
@@ -194,7 +198,7 @@ Current keys in brackets. Unkeyed controls are described in words.
 
 One PR each. Each must pass its check before the next starts.
 
-1. **Fix the live app's math.** Bugs 1 to 7 and 9. Check: the null test and independent-model test are added and pass; single run, Monte Carlo and heatmap agree with every option on.
+1. **Done (v2.95.0). Fix the live app's math.** Bugs 1 to 7 and 9. Check: the null test and independent-model test are added and pass; single run, Monte Carlo and heatmap agree with every option on.
 2. **Clean the base.** Pin versions, make mypy and formatting really fail, close duplicate PRs and stale branches (with owner approval). Check: a deliberate type error turns CI red.
 3. **Design first.** Clickable mock-up of the whole product, computer and phone, light and dark, with real corrected numbers. Check: owner approves fields, colours, wording and layout. This comes before the new engine because the screen decides which inputs and results the engine needs.
 4. **New model and policy tables, Ontario.** HST, CMHC surcharge, FHSA (bug 8). Check: matches the independent model to the cent and at least 10 hand-worked scenarios.
