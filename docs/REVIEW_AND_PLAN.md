@@ -1,6 +1,6 @@
 # Review and plan, December 2026
 
-State reviewed: `main` at fa1d628 (PR #102). This file replaces earlier handoff prompts. Phase 1 was completed in v2.95.0; the score and bug list below describe the app before it.
+State reviewed: `main` at fa1d628 (PR #102). This file replaces earlier handoff prompts. Phase 1 was completed in v2.95.0 and Phase 2 in v2.96.0; the score and bug list below describe the app before it.
 
 ## Score: 48 / 100
 
@@ -41,7 +41,7 @@ The before-tax and after-tax cards can name opposite winners. At $4,010 rent, be
 
 - CMHC adds 0.20% for amortization over 25 years. The premium function has no amortization input.
 - No GST/HST handling for new homes. Ontario relief reported for agreements from April 2026 to March 2027 makes this material (up to $130,000).
-- HBP five-year repayment grace ends in the code on 2025-12-31. Secondary sources now say 2028-12-31. Confirm with CRA.
+- HBP five-year repayment grace ended in the code on 2025-12-31. Fixed in v2.96.1: Bill C-30 extended it to 2028-12-31.
 - Montreal presets use the Quebec baseline schedule, not Montreal's higher brackets.
 - Rent-increase guidelines: Ontario 2.1% (2026) and 1.9% (2027); BC 2.3% and 2.2%. The app defaults to 2.5%.
 - Quebec's tooltip text shows old thresholds although the calculation uses the 2026 ones.
@@ -199,7 +199,7 @@ Current keys in brackets. Unkeyed controls are described in words.
 One PR each. Each must pass its check before the next starts.
 
 1. **Done (v2.95.0). Fix the live app's math.** Bugs 1 to 7 and 9. Check: the null test and independent-model test are added and pass; single run, Monte Carlo and heatmap agree with every option on.
-2. **Clean the base.** Pin versions, make mypy and formatting really fail, close duplicate PRs and stale branches (with owner approval). Check: a deliberate type error turns CI red.
+2. **Clean the base.** Done in v2.96.0, except deleting merged branches, which needs the owner. Pin versions, make mypy and formatting really fail, close duplicate PRs and stale branches (with owner approval). Check: a deliberate type error turns CI red.
 3. **Design first.** Clickable mock-up of the whole product, computer and phone, light and dark, with real corrected numbers. Check: owner approves fields, colours, wording and layout. This comes before the new engine because the screen decides which inputs and results the engine needs.
 4. **New model and policy tables, Ontario.** HST, CMHC surcharge, FHSA (bug 8). Check: matches the independent model to the cent and at least 10 hand-worked scenarios.
 5. **New screen** built to the approved mock-up. Check: usable on a phone, answer visible without scrolling, every item in this blueprint accounted for.
