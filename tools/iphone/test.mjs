@@ -117,7 +117,13 @@ async function use(name, way, dark) {
   await step('keyboard', async () => {
     await middle('#q-price');
     await touch(words.price, 'TextField');
-    for (let i = 0; i < 8 && !(await phone.isKeyboardShown()); i++) await wait(1_000);
+    for (let i = 0; i < 4 && !(await phone.isKeyboardShown()); i++) await wait(1_000);
+    // On a new phone the very first touch only closes a tip of Safari. The French round, which comes later, gets no second touch.
+    if (name === 'english-light' && !(await phone.isKeyboardShown())) {
+      console.log('The first touch did not open the keyboard. Trying once more.');
+      await touch(words.price, 'TextField');
+    }
+    for (let i = 0; i < 6 && !(await phone.isKeyboardShown()); i++) await wait(1_000);
     must(await phone.isKeyboardShown(), 'no keyboard');
     await wait(1_000);
     const m = await measure();
