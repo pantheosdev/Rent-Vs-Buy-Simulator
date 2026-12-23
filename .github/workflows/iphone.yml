@@ -49,6 +49,7 @@ jobs:
         run: |
           npx appium --log-level error > appium.log 2>&1 &
           for i in $(seq 30); do curl -s localhost:4723/status > /dev/null && break; sleep 1; done
+          rm -rf pictures # those of the last run
           node test.mjs https://rent-or-buy.in-canada.workers.dev "$PHONE" pictures
       - if: always()
         run: tail -40 tools/iphone/appium.log
@@ -74,6 +75,7 @@ jobs:
       - name: Save the pictures on this branch
         run: |
           rm -rf tools/iphone/pictures && mv found tools/iphone/pictures
+          command -v convert > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick > /dev/null)
           find tools/iphone/pictures -name '*.png' -exec sh -c 'convert "$1" -resize 50% -quality 80 "${1%.png}.jpg" && rm "$1"' _ {} \;
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
           git add tools/iphone/pictures && git commit -m "Pictures of the iPhone test"
