@@ -19,8 +19,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mac: macos-15, kind: 'iPhone SE (3rd generation)', name: small }
-          - { mac: macos-26, kind: 'iPhone 17 Pro Max', name: large }
+          - { mac: macos-15, kind: 'iPhone SE (3rd generation)', ios: '18', name: small }
+          - { mac: macos-26, kind: 'iPhone 17 Pro Max', ios: '26', name: large }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -31,7 +31,7 @@ jobs:
       - name: Start the iPhone
         run: |
           xcodebuild -version
-          runtime=$(xcrun simctl list runtimes available -j | jq -r '[.runtimes[] | select(.platform == "iOS")] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
+          runtime=$(xcrun simctl list runtimes available -j | jq -r '[.runtimes[] | select(.platform == "iOS" and (.version | startswith("${{ matrix.ios }}")))] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
           echo "$runtime"
           id=$(xcrun simctl create Phone '${{ matrix.kind }}' "$runtime")
           xcrun simctl bootstatus "$id" -b | tail -1
@@ -55,3 +55,22 @@ jobs:
           name: ${{ matrix.name }}
           path: tools/iphone/pictures
           retention-days: 7
+
+  # In a job of its own, so that nothing installed above can write to the project.
+  pictures:
+    needs: safari
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v5
+        with:
+          path: found
+      - name: Save the pictures on this branch
+        run: |
+          rm -rf tools/iphone/pictures && mv found tools/iphone/pictures
+          find tools/iphone/pictures -name '*.png' -exec sh -c 'convert "$1" -resize 50% -quality 80 "${1%.png}.jpg" && rm "$1"' _ {} \;
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add tools/iphone/pictures && git commit -m "Pictures of the iPhone test" && git push

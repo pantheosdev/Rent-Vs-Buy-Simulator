@@ -20,6 +20,7 @@ const phone = await remote({
     'appium:newCommandTimeout': 300,
     'appium:wdaLaunchTimeout': 600_000,
     'appium:wdaConnectionTimeout': 600_000,
+    'appium:simulatorStartupTimeout': 600_000,
     'appium:webviewConnectTimeout': 30_000,
   },
 });
@@ -113,8 +114,9 @@ async function use(name, way, dark) {
   await step('keyboard', async () => {
     await middle('#q-price');
     await touch(words.price, 'TextField');
-    await wait(1_500);
+    for (let i = 0; i < 8 && !(await phone.isKeyboardShown()); i++) await wait(1_000);
     must(await phone.isKeyboardShown(), 'no keyboard');
+    await wait(1_000);
     const m = await measure();
     must(m.active === 'q-price', `selected: ${m.active}`);
     must(Math.abs(m.seen.scale - 1) < 0.01, `the page zooms to ${m.seen.scale}`);
@@ -123,7 +125,7 @@ async function use(name, way, dark) {
     return m;
   });
   await step('typed', async () => {
-    await phone.keys([...'950000']);
+    for (const key of '950000') await touch(key, 'Key');
     await wait(800);
     const value = await web(() => document.querySelector('#q-price').value);
     must(value.replace(/\D/g, '') === '950000', `the field says ${value}`);
@@ -137,8 +139,13 @@ async function use(name, way, dark) {
     return now;
   });
   await step('date', async () => {
-    const there = await web(() => {
+    await web(() => {
       document.querySelectorAll('details').forEach((d) => (d.open = true));
+      const isNew = document.querySelector('#q-new_home');
+      if (isNew && !isNew.checked) isNew.click();
+    });
+    await wait(800);
+    const there = await web(() => {
       const date = document.querySelector('input[type=date]');
       date?.scrollIntoView({ block: 'center' });
       const label = date && document.querySelector(`label[for="${date.id}"]`)?.textContent.trim();
@@ -159,7 +166,7 @@ async function use(name, way, dark) {
       document.querySelector('#q-price').scrollIntoView({ block: 'center', behavior: 'instant' });
     });
     await wait(1_200);
-    await touch(words.see, 'Link');
+    await touch(await web(() => document.querySelector('.rob-now a').textContent.trim()), 'Link');
     await wait(2_000);
     const top = await web(() => document.getElementById('result').getBoundingClientRect().top);
     must(Math.abs(top) < 150, `the result is at ${top}`);
@@ -218,7 +225,12 @@ async function use(name, way, dark) {
       await touch(asked, 'Button');
       await wait(4_000);
     }
-    return { asked, pdf: names.filter((n) => /pdf|download/i.test(n)).slice(0, 8), still: await web(() => document.querySelector('h1').textContent) };
+    const pages = await phone.getContexts().then((all) => JSON.stringify(all));
+    const left = await web(() => [location.href, document.contentType, !!document.querySelector('h1'), history.length]);
+    console.log('after the PDF', pages, JSON.stringify(left), JSON.stringify(names.slice(0, 40)));
+    await picture('pdf-after');
+    must(left[2], `the app is gone, the page shows ${left[1]}`);
+    return { asked, pdf: names.filter((n) => /pdf|download/i.test(n)).slice(0, 8) };
   });
 }
 
