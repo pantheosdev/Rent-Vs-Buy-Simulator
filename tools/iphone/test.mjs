@@ -296,6 +296,9 @@ async function use(name, way, dark) {
 
 try {
   await use('english-light', '/', false);
+  // The menu that saves the PDF stays open over the page, so the second round gets a Safari of its own.
+  await phone.execute('mobile: terminateApp', { bundleId: 'com.apple.mobilesafari' }).catch(() => {});
+  await phone.reloadSession();
   await use('french-dark', '/fr/', true);
 } catch (error) {
   found.push(`stopped: ${error.message.split('\n')[0]}`);
