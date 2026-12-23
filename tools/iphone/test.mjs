@@ -224,7 +224,7 @@ async function use(name, way, dark) {
     const m = await web(() => {
       const least = document.querySelector('.rob-downs button');
       least.click();
-      const part = [...document.querySelectorAll('#result section')].find((f) => /down, or invest|en investir/.test(f.querySelector('h2')?.textContent));
+      const part = [...document.querySelectorAll('#result section')].find((f) => /best way to buy|meilleure façon d.acheter/.test(f.querySelector('h2')?.textContent));
       part.scrollIntoView({ behavior: 'instant' });
       return [least.getAttribute('aria-pressed') === 'true', part.querySelectorAll('li').length, document.documentElement.scrollWidth - innerWidth];
     });
