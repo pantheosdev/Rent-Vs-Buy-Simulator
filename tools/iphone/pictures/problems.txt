@@ -1,0 +1,8 @@
+english-light keyboard: WebDriverError: TypeError: null is not an object (evaluating 'document.querySelector(s).scrollIntoView') when running "execute/sync" with method "POST" and args "(s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' })"
+english-light typed: WebDriverError: Unsupported locator strategy: -ios predicate string when running "elements" with method "POST" and args "{"using":"-ios predicate string","value":"label == '9' AND type == 'XCUIElementTypeKey'"}"
+english-light see-result: the result is at 4413
+english-light chart: Cannot read properties of null (reading 'replaceAll')
+english-light pdf: Cannot read properties of null (reading 'replaceAll')
+french-dark see-result: the result is at 4311
+french-dark down-payment: WebDriverError: TypeError: null is not an object (evaluating 'least.click') when running "execute/sync" with method "POST" and args "() => {
+french-dark pdf: no menu to save the file
