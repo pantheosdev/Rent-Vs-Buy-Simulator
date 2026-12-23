@@ -218,6 +218,20 @@ async function use(name, way, dark) {
       must(m[1] <= 0, `${m[1]} too wide`);
       return m;
     });
+  await step('down-payment', async () => {
+    await touch(words.tabs[2]).catch(() => web(() => document.querySelector('#tab-what_if').click()));
+    await wait(1_000);
+    const m = await web(() => {
+      const fold = [...document.querySelectorAll('.rob-fold')].find((f) => /put down|mise de fonds/.test(f.querySelector('h2').textContent));
+      fold.querySelector('summary').click();
+      fold.scrollIntoView({ behavior: 'instant' });
+      return [fold.open, fold.querySelectorAll('.rob-case').length, document.documentElement.scrollWidth - innerWidth];
+    });
+    await wait(900);
+    must(m[0] && m[1] === 8, `the down payments do not show: ${m}`);
+    must(m[2] <= 0, `${m[2]} too wide`);
+    return m;
+  });
   await step('swipe-down', async () => {
     await phone.execute('mobile: swipe', { direction: 'up' });
     await wait(1_500);
