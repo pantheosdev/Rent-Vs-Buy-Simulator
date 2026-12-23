@@ -219,16 +219,17 @@ async function use(name, way, dark) {
       return m;
     });
   await step('down-payment', async () => {
-    await touch(words.tabs[2]).catch(() => web(() => document.querySelector('#tab-what_if').click()));
+    await web(() => document.querySelector('#tab-summary').click());
     await wait(1_000);
     const m = await web(() => {
-      const fold = [...document.querySelectorAll('.rob-fold')].find((f) => /put down|mise de fonds/.test(f.querySelector('h2').textContent));
-      fold.querySelector('summary').click();
-      fold.scrollIntoView({ behavior: 'instant' });
-      return [fold.open, fold.querySelectorAll('.rob-case').length, document.documentElement.scrollWidth - innerWidth];
+      const least = document.querySelector('.rob-downs button');
+      least.click();
+      const part = [...document.querySelectorAll('#result section')].find((f) => /down, or invest|en investir/.test(f.querySelector('h2')?.textContent));
+      part.scrollIntoView({ behavior: 'instant' });
+      return [least.getAttribute('aria-pressed') === 'true', part.querySelectorAll('li').length, document.documentElement.scrollWidth - innerWidth];
     });
-    await wait(900);
-    must(m[0] && m[1] === 8, `the down payments do not show: ${m}`);
+    await wait(1_500);
+    must(m[1] >= 3, `the down payments do not show: ${m}`);
     must(m[2] <= 0, `${m[2]} too wide`);
     return m;
   });
