@@ -97,7 +97,7 @@ async function untilReady() {
   }
   throw new Error('the page does not open');
 }
-/** Safari shows a tip about its own menu over the page, once on every new phone. It stays until its cross is touched. */
+/** Safari shows a tip about its own menu over the page once, on every new phone. It stays until its cross is touched. */
 async function closeTip() {
   const source = await phone.getPageSource();
   if (!source.includes('View Bookmarks')) return;
