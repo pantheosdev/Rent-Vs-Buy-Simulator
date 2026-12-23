@@ -17,10 +17,11 @@ jobs:
   safari:
     strategy:
       fail-fast: false
+      max-parallel: 1 # GitHub seldom has two Macs free
       matrix:
         include:
-          - { mac: macos-15, kind: 'iPhone SE (3rd generation)', ios: '18', name: small }
           - { mac: macos-15, kind: 'iPhone 16 Pro Max', ios: '26', name: large }
+          - { mac: macos-15, kind: 'iPhone SE (3rd generation)', ios: '18', name: small }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     steps:
