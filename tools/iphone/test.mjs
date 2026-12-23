@@ -88,13 +88,37 @@ const measure = () =>
     };
   });
 
+/** A new Mac is slow, and the first page can take a minute. */
+async function untilReady() {
+  for (let i = 0; i < 45; i++) {
+    const isThere = await web(() => !!document.querySelector('#q-price') && !!document.querySelector('[role=slider]')).catch(() => false);
+    if (isThere) return wait(2_000);
+    await wait(2_000);
+  }
+  throw new Error('the page does not open');
+}
+/** Safari shows a tip about its own menu over the page, once on every new phone. It stays until its cross is touched. */
+async function closeTip() {
+  const source = await phone.getPageSource();
+  if (!source.includes('View Bookmarks')) return;
+  const { width, height } = await phone.getWindowRect();
+  await phone.execute('mobile: tap', { x: width * 0.914, y: height * 0.734 });
+  await wait(1_500);
+  console.log('The tip of Safari is', (await phone.getPageSource()).includes('View Bookmarks') ? 'still there' : 'gone');
+}
+
 async function use(name, way, dark) {
   round = name;
   execFileSync('xcrun', ['simctl', 'ui', device, 'appearance', dark ? 'dark' : 'light']);
   await toPage();
   await phone.url(address + way);
-  await wait(4_000);
-  await phone.switchContext('NATIVE_APP');
+  await untilReady();
+  // Every round starts from the example, not from what the round before left behind.
+  await web(() => localStorage.clear());
+  await toPage();
+  await phone.url(`${address}${way}?${Date.now()}`);
+  await untilReady();
+  await closeTip();
   await phone.execute('mobile: tap', { x: 3, y: 60 }).catch(() => {});
   const words = await web(() => {
     const text = (e) => e?.textContent.trim().replace(/\s+/g, ' ');
