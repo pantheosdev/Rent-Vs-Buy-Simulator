@@ -1,4 +1,4 @@
-english-light tab-2: opens Summary
-english-light pdf: the app is gone, the page shows application/pdf
-french-dark tab-2: opens Résumé
-french-dark pdf: the app is gone, the page shows application/pdf
+english-light pdf: no menu to save the file
+french-dark keyboard: no keyboard
+french-dark typed: "9" cannot be found on the screen
+french-dark pdf: no menu to save the file
