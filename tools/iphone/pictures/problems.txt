@@ -1,0 +1,4 @@
+english-light tab-2: opens Summary
+english-light pdf: the app is gone, the page shows application/pdf
+french-dark tab-2: opens Résumé
+french-dark pdf: the app is gone, the page shows application/pdf
