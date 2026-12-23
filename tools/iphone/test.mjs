@@ -95,6 +95,7 @@ async function use(name, way, dark) {
   await phone.url(address + way);
   await wait(4_000);
   await phone.switchContext('NATIVE_APP');
+  await phone.execute('mobile: tap', { x: 3, y: 60 }).catch(() => {});
   const words = await web(() => {
     const text = (e) => e?.textContent.trim().replace(/\s+/g, ' ');
     return {
@@ -146,7 +147,8 @@ async function use(name, way, dark) {
     });
     await wait(1_000);
     await web(() => {
-      const isNew = document.querySelector('#q-new_home');
+      const isNew = [...document.querySelectorAll('label:has(input[type=checkbox])')]
+        .find((e) => /new|neu(f|ve)/i.test(e.textContent))?.querySelector('input');
       if (isNew && !isNew.checked) isNew.click();
     });
     await wait(800);
@@ -156,7 +158,7 @@ async function use(name, way, dark) {
       const label = date && document.querySelector(`label[for="${date.id}"]`)?.textContent.trim();
       return date ? [date.id, date.value, label, date.scrollWidth, date.clientWidth] : null;
     });
-    if (!there) return 'no date is asked for these answers';
+    must(there, 'the date cannot be found');
     await wait(800);
     const [, , label] = there;
     await touch(label);
@@ -236,8 +238,11 @@ async function use(name, way, dark) {
     console.log('after the PDF', pages, JSON.stringify(left), JSON.stringify(names.slice(0, 40)));
     await picture('pdf-after');
     must(left[2], `the app is gone, the page shows ${left[1]}`);
-    must(names.some((n) => /rent-or-buy|Save to Files|PDF Document/.test(n)), 'no menu to save the file');
-    await touch('Close', 'Button').catch(() => phone.execute('mobile: swipe', { direction: 'down' }));
+    must(/rent-or-buy, PDF|PDF Document|Markup/.test(source), 'no menu to save the file');
+    for (const close of await phone.$$(`-ios predicate string:label == 'Close' AND type == 'XCUIElementTypeButton'`).getElements()) {
+      const { x, y, width, height } = await phone.getElementRect(close.elementId);
+      if (width > 1 && y > 100) await phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
+    }
     await wait(1_500);
     return { asked, pdf: names.filter((n) => /pdf|download/i.test(n)).slice(0, 8) };
   });

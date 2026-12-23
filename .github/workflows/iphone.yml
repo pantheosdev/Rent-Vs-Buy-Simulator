@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - { mac: macos-15, kind: 'iPhone SE (3rd generation)', ios: '18', name: small }
-          - { mac: macos-26, kind: 'iPhone 17 Pro Max', ios: '26', name: large }
+          - { mac: macos-15, kind: 'iPhone 16 Pro Max', ios: '26', name: large }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     steps:
@@ -30,7 +30,9 @@ jobs:
           node-version: 24
       - name: Start the iPhone
         run: |
+          if [ '${{ matrix.ios }}' = 26 ]; then sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; fi
           xcodebuild -version
+          xcrun simctl list runtimes available
           runtime=$(xcrun simctl list runtimes available -j | jq -r '[.runtimes[] | select(.platform == "iOS" and (.version | startswith("${{ matrix.ios }}")))] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
           echo "$runtime"
           id=$(xcrun simctl create Phone '${{ matrix.kind }}' "$runtime")
