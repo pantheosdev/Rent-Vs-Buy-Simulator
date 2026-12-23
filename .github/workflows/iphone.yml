@@ -76,4 +76,5 @@ jobs:
           rm -rf tools/iphone/pictures && mv found tools/iphone/pictures
           find tools/iphone/pictures -name '*.png' -exec sh -c 'convert "$1" -resize 50% -quality 80 "${1%.png}.jpg" && rm "$1"' _ {} \;
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-          git add tools/iphone/pictures && git commit -m "Pictures of the iPhone test" && git push
+          git add tools/iphone/pictures && git commit -m "Pictures of the iPhone test"
+          git pull --rebase -X theirs origin claude/update-handoff-prompt-5RplV && git push origin HEAD:claude/update-handoff-prompt-5RplV
