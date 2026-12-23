@@ -1,0 +1,235 @@
+/** Uses a website in Safari on a simulated iPhone, with real taps, the real keyboard and pictures of every step.
+ * Usage: node test.mjs <address> <device id> <folder for the pictures> */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { remote } from 'webdriverio';
+
+const [address, device, folder] = process.argv.slice(2);
+mkdirSync(folder, { recursive: true });
+const phone = await remote({
+  hostname: '127.0.0.1',
+  port: 4723,
+  logLevel: 'error',
+  connectionRetryTimeout: 600_000,
+  capabilities: {
+    platformName: 'iOS',
+    browserName: 'Safari',
+    'appium:automationName': 'XCUITest',
+    'appium:udid': device,
+    'appium:noReset': true,
+    'appium:newCommandTimeout': 300,
+    'appium:wdaLaunchTimeout': 600_000,
+    'appium:wdaConnectionTimeout': 600_000,
+    'appium:webviewConnectTimeout': 30_000,
+  },
+});
+const found = [];
+let round = '';
+let shots = 0;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function toPage() {
+  const all = await phone.getContexts();
+  await phone.switchContext(all.map((c) => c.id ?? c).filter((c) => c.startsWith('WEBVIEW')).at(-1));
+}
+const web = async (what, ...values) => {
+  await toPage();
+  const answer = await phone.execute(what, ...values);
+  await phone.switchContext('NATIVE_APP');
+  return answer;
+};
+async function picture(name) {
+  const file = `${folder}/${String(++shots).padStart(2, '0')}-${round}-${name}.png`;
+  execFileSync('xcrun', ['simctl', 'io', device, 'screenshot', file], { stdio: 'ignore' });
+}
+async function step(name, what) {
+  try {
+    const said = await what();
+    console.log(`${round} ${name}: ${JSON.stringify(said ?? 'ok')}`);
+  } catch (error) {
+    found.push(`${round} ${name}: ${error.message.split('\n')[0]}`);
+    console.log(`${round} ${name}: PROBLEM ${error.message.split('\n')[0]}`);
+  }
+  await picture(name).catch(() => {});
+}
+const must = (right, what) => {
+  if (!right) throw new Error(what);
+};
+/** Finds a thing on the screen the way VoiceOver does, by its name, and touches it with a finger. */
+async function touch(label, kind = '*') {
+  const text = label.replaceAll("'", "\\'");
+  const type = kind === '*' ? '' : ` AND type == 'XCUIElementType${kind}'`;
+  const all = await phone.$$(`-ios predicate string:(label == '${text}' OR label BEGINSWITH '${text}')${type}`).getElements();
+  for (const thing of all) {
+    const { x, y, width, height } = await phone.getElementRect(thing.elementId);
+    if (width < 2 || height < 2) continue;
+    await phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
+    return { x, y, width, height };
+  }
+  throw new Error(`"${label}" cannot be found on the screen`);
+}
+const middle = (css) =>
+  web((s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }), css).then(() => wait(700));
+
+const measure = () =>
+  web(() => {
+    const box = (e) => e && (({ top, bottom, left, right }) => ({ top, bottom, left, right }))(e.getBoundingClientRect());
+    const v = visualViewport;
+    return {
+      inner: [innerWidth, innerHeight],
+      seen: { top: v.offsetTop, height: v.height, scale: v.scale },
+      wide: document.documentElement.scrollWidth - innerWidth,
+      active: document.activeElement?.id,
+      field: box(document.activeElement),
+      bar: box(document.querySelector('.rob-now')),
+      scroll: scrollY,
+    };
+  });
+
+async function use(name, way, dark) {
+  round = name;
+  execFileSync('xcrun', ['simctl', 'ui', device, 'appearance', dark ? 'dark' : 'light']);
+  await toPage();
+  await phone.url(address + way);
+  await wait(4_000);
+  await phone.switchContext('NATIVE_APP');
+  const words = await web(() => {
+    const text = (e) => e?.textContent.trim().replace(/\s+/g, ' ');
+    return {
+      title: text(document.querySelector('h1')),
+      price: text(document.querySelector('label[for=q-price]')),
+      see: text(document.querySelector('.rob-now a')),
+      tabs: [...document.querySelectorAll('[role=tab]')].map(text),
+      chart: document.querySelector('[role=slider]')?.getAttribute('aria-label'),
+      pdf: text([...document.querySelectorAll('button')].find((b) => /PDF/.test(b.textContent))),
+    };
+  });
+  console.log(name, JSON.stringify(words));
+
+  await step('top', async () => {
+    const m = await measure();
+    must(m.wide <= 0, `the page is ${m.wide} too wide`);
+    return m;
+  });
+  await step('keyboard', async () => {
+    await middle('#q-price');
+    await touch(words.price, 'TextField');
+    await wait(1_500);
+    must(await phone.isKeyboardShown(), 'no keyboard');
+    const m = await measure();
+    must(m.active === 'q-price', `selected: ${m.active}`);
+    must(Math.abs(m.seen.scale - 1) < 0.01, `the page zooms to ${m.seen.scale}`);
+    must(m.field.top >= m.seen.top - 1 && m.field.bottom <= m.seen.top + m.seen.height + 1, `the field is hidden: ${JSON.stringify(m)}`);
+    must(m.bar.top >= m.field.bottom || m.bar.bottom <= m.field.top, `the bar covers the field: ${JSON.stringify(m)}`);
+    return m;
+  });
+  await step('typed', async () => {
+    await phone.keys([...'950000']);
+    await wait(800);
+    const value = await web(() => document.querySelector('#q-price').value);
+    must(value.replace(/\D/g, '') === '950000', `the field says ${value}`);
+    return value;
+  });
+  await step('keyboard-closed', async () => {
+    await web(() => document.activeElement.blur());
+    await wait(1_500);
+    const now = await web(() => [document.querySelector('h1').textContent, document.querySelector('#q-price').value]);
+    must(now[0] !== words.title, 'the answer does not change');
+    return now;
+  });
+  await step('date', async () => {
+    const there = await web(() => {
+      document.querySelectorAll('details').forEach((d) => (d.open = true));
+      const date = document.querySelector('input[type=date]');
+      date?.scrollIntoView({ block: 'center' });
+      const label = date && document.querySelector(`label[for="${date.id}"]`)?.textContent.trim();
+      return date ? [date.id, date.value, label, date.scrollWidth, date.clientWidth] : null;
+    });
+    if (!there) return 'no date is asked for these answers';
+    await wait(800);
+    const [, , label] = there;
+    await touch(label);
+    await wait(1_500);
+    return there;
+  });
+  await phone.execute('mobile: tap', { x: 5, y: 120 }).catch(() => {});
+  await wait(800);
+  await step('see-result', async () => {
+    await web(() => {
+      document.activeElement.blur();
+      document.querySelector('#q-price').scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    await wait(1_200);
+    await touch(words.see, 'Link');
+    await wait(2_000);
+    const top = await web(() => document.getElementById('result').getBoundingClientRect().top);
+    must(Math.abs(top) < 150, `the result is at ${top}`);
+    return top;
+  });
+  await step('chart', async () => {
+    await middle('[role=slider]');
+    const before = await web(() => [document.querySelector('.rob-read').textContent, scrollY]);
+    const rect = await web(() => {
+      const { left, top, width, height } = document.querySelector('[role=slider]').getBoundingClientRect();
+      return { left, top, width, height };
+    });
+    const thing = await phone.$(`-ios predicate string:label == '${words.chart.replaceAll("'", "\\'")}'`);
+    const place = await phone.getElementRect(thing.elementId);
+    const y = place.y + place.height / 2;
+    await phone.execute('mobile: dragFromToForDuration', {
+      duration: 0.2, fromX: place.x + place.width * 0.5, fromY: y, toX: place.x + place.width * 0.75, toY: y,
+    });
+    await wait(800);
+    const after = await web(() => [document.querySelector('.rob-read').textContent, scrollY]);
+    must(after[0] !== before[0], 'dragging along the chart reads nothing');
+    must(Math.abs(after[1] - before[1]) < 5, 'the page moves while dragging along the chart');
+    return { said: after[0], rect, place };
+  });
+  for (const [i, tab] of words.tabs.entries())
+    await step(`tab-${i + 1}`, async () => {
+      await web(() => document.querySelector('[role=tablist]').scrollIntoView({ behavior: 'instant' }));
+      await wait(700);
+      await touch(tab);
+      await wait(1_200);
+      const m = await web(() => [
+        document.querySelector('[role=tab][aria-selected=true]').textContent.trim(),
+        document.documentElement.scrollWidth - innerWidth,
+      ]);
+      must(m[0] === tab, `opens ${m[0]}`);
+      must(m[1] <= 0, `${m[1]} too wide`);
+      return m;
+    });
+  await step('swipe-down', async () => {
+    await phone.execute('mobile: swipe', { direction: 'up' });
+    await wait(1_500);
+    const m = await measure();
+    must(Math.abs(m.bar.bottom - m.inner[1]) < 2, `the bar floats: ${JSON.stringify(m)}`);
+    return m;
+  });
+  await step('pdf', async () => {
+    await web(() => [...document.querySelectorAll('button')].find((b) => /PDF/.test(b.textContent)).scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await wait(900);
+    await touch(words.pdf, 'Button');
+    await wait(5_000);
+    const source = await phone.getPageSource();
+    const names = [...source.matchAll(/<XCUIElementType(?:Button|Alert|StaticText)[^>]*? label="([^"]{1,80})"[^>]*visible="true"/g)].map((m) => m[1]);
+    const asked = names.find((n) => /^(Download|Télécharger)$/.test(n));
+    if (asked) {
+      await picture('pdf-asked');
+      await touch(asked, 'Button');
+      await wait(4_000);
+    }
+    return { asked, pdf: names.filter((n) => /pdf|download/i.test(n)).slice(0, 8), still: await web(() => document.querySelector('h1').textContent) };
+  });
+}
+
+try {
+  await use('english-light', '/', false);
+  await use('french-dark', '/fr/', true);
+} catch (error) {
+  found.push(`stopped: ${error.message.split('\n')[0]}`);
+  await picture('stopped').catch(() => {});
+}
+await phone.deleteSession().catch(() => {});
+writeFileSync(`${folder}/problems.txt`, found.join('\n') || 'No problems');
+console.log(found.length ? `${found.length} PROBLEMS\n${found.join('\n')}` : 'NO PROBLEMS');
+process.exitCode = found.length ? 1 : 0;
