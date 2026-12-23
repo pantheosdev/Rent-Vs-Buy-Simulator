@@ -20,7 +20,7 @@ const phone = await remote({
     'appium:newCommandTimeout': 300,
     'appium:wdaLaunchTimeout': 600_000,
     'appium:wdaConnectionTimeout': 600_000,
-    'appium:simulatorStartupTimeout': 600_000,
+    'appium:simulatorStartupTimeout': 180_000,
     'appium:webviewConnectTimeout': 30_000,
   },
 });
@@ -59,10 +59,12 @@ const must = (right, what) => {
 async function touch(label, kind = '*') {
   const text = label.replaceAll("'", "\\'");
   const type = kind === '*' ? '' : ` AND type == 'XCUIElementType${kind}'`;
-  const all = await phone.$$(`-ios predicate string:(label == '${text}' OR label BEGINSWITH '${text}')${type}`).getElements();
+  const named = (how) => phone.$$(`-ios predicate string:label ${how} '${text}'${type}`).getElements();
+  const all = [...(await named('==')), ...(await named('BEGINSWITH'))];
+  const { height: end } = await phone.getWindowRect();
   for (const thing of all) {
     const { x, y, width, height } = await phone.getElementRect(thing.elementId);
-    if (width < 2 || height < 2) continue;
+    if (width < 2 || height < 2 || y < 20 || (kind !== 'Key' && y + height > end - 60)) continue; // not under Safari's own buttons
     await phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
     return { x, y, width, height };
   }
@@ -141,6 +143,9 @@ async function use(name, way, dark) {
   await step('date', async () => {
     await web(() => {
       document.querySelectorAll('details').forEach((d) => (d.open = true));
+    });
+    await wait(1_000);
+    await web(() => {
       const isNew = document.querySelector('#q-new_home');
       if (isNew && !isNew.checked) isNew.click();
     });
@@ -218,7 +223,8 @@ async function use(name, way, dark) {
     await touch(words.pdf, 'Button');
     await wait(5_000);
     const source = await phone.getPageSource();
-    const names = [...source.matchAll(/<XCUIElementType(?:Button|Alert|StaticText)[^>]*? label="([^"]{1,80})"[^>]*visible="true"/g)].map((m) => m[1]);
+    const read = (text) => [...text.matchAll(/<XCUIElementType(?:Button|Alert|StaticText)[^>]*? label="([^"]{1,80})"[^>]*visible="true"/g)].map((m) => m[1]);
+    const names = read(source);
     const asked = names.find((n) => /^(Download|Télécharger)$/.test(n));
     if (asked) {
       await picture('pdf-asked');
@@ -230,6 +236,9 @@ async function use(name, way, dark) {
     console.log('after the PDF', pages, JSON.stringify(left), JSON.stringify(names.slice(0, 40)));
     await picture('pdf-after');
     must(left[2], `the app is gone, the page shows ${left[1]}`);
+    must(names.some((n) => /rent-or-buy|Save to Files|PDF Document/.test(n)), 'no menu to save the file');
+    await touch('Close', 'Button').catch(() => phone.execute('mobile: swipe', { direction: 'down' }));
+    await wait(1_500);
     return { asked, pdf: names.filter((n) => /pdf|download/i.test(n)).slice(0, 8) };
   });
 }

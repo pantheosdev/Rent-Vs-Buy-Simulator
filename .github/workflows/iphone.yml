@@ -22,7 +22,7 @@ jobs:
           - { mac: macos-15, kind: 'iPhone SE (3rd generation)', ios: '18', name: small }
           - { mac: macos-26, kind: 'iPhone 17 Pro Max', ios: '26', name: large }
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
