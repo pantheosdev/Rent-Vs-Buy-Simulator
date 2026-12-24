@@ -347,13 +347,13 @@ async function use(name, way, dark) {
     must(back[0] === before[0], `it does not go back: ${JSON.stringify([before, back])}`);
     return { before, after };
   });
-  await step('moncton', async () => {
+  await step('st-johns', async () => {
     const small = await web(() => {
       const place = document.querySelector('#q-place');
-      place.value = [...place.options].find((o) => o.textContent.trim() === 'Moncton').value;
+      place.value = [...place.options].find((o) => o.textContent.trim() === "St. John's").value;
       place.dispatchEvent(new Event('change', { bubbles: true }));
       return new Promise((done) => setTimeout(() => {
-        const button = [...document.querySelectorAll('button')].find((b) => /^(Semi-detached|Maison jumelée)/.test(b.textContent.trim()));
+        const button = [...document.querySelectorAll('button')].find((b) => /^(Townhouse|Maison en rangée)/.test(b.textContent.trim()));
         button.scrollIntoView({ block: 'center', behavior: 'instant' });
         done(button.textContent.trim());
       }, 800));
@@ -366,7 +366,7 @@ async function use(name, way, dark) {
       document.querySelector('h1').textContent.trim(),
       document.documentElement.scrollWidth - innerWidth,
     ]);
-    must(m[0].replace(/\D/g, '') === '372000', `the price is ${m[0]}`);
+    must(m[0].replace(/\D/g, '') === '314100', `the price is ${m[0]}`);
     must(m[2] <= 0, `${m[2]} too wide`);
     return m;
   });
