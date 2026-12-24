@@ -28,9 +28,27 @@ const found = [];
 let round = '';
 let shots = 0;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-async function toPage() {
+let tab = null;
+async function tabs() {
   const all = await phone.getContexts();
-  await phone.switchContext(all.map((c) => c.id ?? c).filter((c) => c.startsWith('WEBVIEW')).at(-1));
+  return all.map((c) => c.id ?? c).filter((c) => c.startsWith('WEBVIEW'));
+}
+async function toPage() {
+  const all = await tabs();
+  await phone.switchContext(all.includes(tab) ? tab : all.at(-1));
+}
+/** A Safari that starts again can bring back its old tab. The one to test is in sight and has the right address. */
+async function findTab(way) {
+  tab = null;
+  for (let i = 0; i < 30; i++) {
+    for (const one of (await tabs()).reverse()) {
+      await phone.switchContext(one);
+      const isIt = (path) => location.pathname === path && document.visibilityState === 'visible';
+      if (await phone.execute(isIt, way).catch(() => false)) return (tab = one);
+    }
+    await wait(2_000);
+  }
+  throw new Error(`no tab shows ${way}`);
 }
 const web = async (what, ...values) => {
   await toPage();
@@ -110,13 +128,16 @@ async function closeTip() {
 async function use(name, way, dark) {
   round = name;
   execFileSync('xcrun', ['simctl', 'ui', device, 'appearance', dark ? 'dark' : 'light']);
+  tab = null;
   await toPage();
   await phone.url(address + way);
+  await findTab(way);
   await untilReady();
   // Every round starts from the example, not from what the round before left behind.
   await web(() => localStorage.clear());
   await toPage();
   await phone.url(`${address}${way}?${Date.now()}`);
+  await findTab(way);
   await untilReady();
   await closeTip();
   await phone.execute('mobile: tap', { x: 3, y: 60 }).catch(() => {});
