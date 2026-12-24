@@ -1,14 +1,4 @@
-french-dark keyboard: no keyboard
-french-dark typed: "9" cannot be found on the screen
-french-dark keyboard-closed: the answer does not change
-french-dark date: "Date the agreement is signed" cannot be found on the screen
-french-dark see-result: "See result" cannot be found on the screen
-french-dark chart: dragging along the chart reads nothing
-french-dark tab-1: "Summary" cannot be found on the screen
-french-dark tab-2: WebDriverError: The previously found element ""Break-even" Button" is not present in the current view anymore. Make sure the application UI has the expected state. Original error: No matches found for Elements matching predicate 'BLOCKPREDICATE(0x117865c80)' from input {(
-french-dark tab-3: "What if" cannot be found on the screen
-french-dark tab-4: "Costs" cannot be found on the screen
-french-dark tab-5: "Details" cannot be found on the screen
-french-dark table: WebDriverError: TypeError: null is not an object (evaluating 'document.querySelector(s).scrollIntoView') when running "execute/sync" with method "POST" and args "(s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' })"
-french-dark owner: it does not open with a finger
-french-dark pdf: "PDF report" cannot be found on the screen
+english-light saskatoon: "Semi-detached house" cannot be found on the screen
+english-light pdf: no menu to save the file
+french-dark saskatoon: "Maison jumelée" cannot be found on the screen
+french-dark pdf: no menu to save the file
