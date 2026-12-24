@@ -1,9 +1,1 @@
-french-dark keyboard: no keyboard
-french-dark typed: "9" cannot be found on the screen
-french-dark date: "Date de signature du contrat" cannot be found on the screen
-french-dark see-result: "Voir le résultat" cannot be found on the screen
-french-dark chart: dragging along the chart reads nothing
-french-dark tab-1: "Résumé" cannot be found on the screen
-french-dark tab-2: "Équilibre" cannot be found on the screen
-french-dark tab-3: "Et si?" cannot be found on the screen
-french-dark tab-4: "Coûts" cannot be found on the screen
+No problems
