@@ -1,4 +1,1 @@
-english-light saskatoon: "Semi-detached house" cannot be found on the screen
-english-light pdf: no menu to save the file
-french-dark saskatoon: "Maison jumelée" cannot be found on the screen
-french-dark pdf: no menu to save the file
+No problems
