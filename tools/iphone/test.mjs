@@ -311,7 +311,7 @@ async function use(name, way, dark) {
     await wait(900);
     await touch(words.pdf, 'Button');
     await wait(5_000);
-    const source = await phone.getPageSource();
+    let source = await phone.getPageSource();
     const read = (text) => [...text.matchAll(/<XCUIElementType(?:Button|Alert|StaticText)[^>]*? label="([^"]{1,80})"[^>]*visible="true"/g)].map((m) => m[1]);
     const names = read(source);
     const asked = names.find((n) => /^(Download|Télécharger)$/.test(n));
@@ -325,7 +325,12 @@ async function use(name, way, dark) {
     console.log('after the PDF', pages, JSON.stringify(left), JSON.stringify(names.slice(0, 40)));
     await picture('pdf-after');
     must(left[2], `the app is gone, the page shows ${left[1]}`);
-    must(/rent-or-buy, PDF|PDF Document|Markup/.test(source), 'no menu to save the file');
+    const menu = /rent-or-buy, PDF|PDF Document|Markup/; // it opens slowly on a busy Mac
+    for (let i = 0; i < 5 && !menu.test(source); i++) {
+      await wait(3_000);
+      source = await phone.getPageSource();
+    }
+    must(menu.test(source), 'no menu to save the file');
     for (const close of await phone.$$(`-ios predicate string:label == 'Close' AND type == 'XCUIElementTypeButton'`).getElements()) {
       const { x, y, width, height } = await phone.getElementRect(close.elementId);
       if (width > 1 && y > 100) await phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
