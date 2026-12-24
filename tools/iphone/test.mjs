@@ -242,6 +242,26 @@ async function use(name, way, dark) {
       must(m[1] <= 0, `${m[1]} too wide`);
       return m;
     });
+  // Slid with a finger, the wide table shows what is to the right, and the year stays where it is.
+  await step('table', async () => {
+    await middle('.rob-scroll tbody tr');
+    const look = () => web(() => {
+      const table = [...document.querySelectorAll('.rob-scroll')].find((e) => e.checkVisibility?.() ?? e.offsetParent);
+      const [year, buy] = table.querySelectorAll('thead th');
+      return { moved: table.scrollLeft, year: year.getBoundingClientRect().left, name: buy.textContent.trim(), page: scrollY };
+    });
+    const before = await look();
+    const thing = await phone.$(`-ios predicate string:label == '${before.name.replaceAll("'", "\\'")}'`);
+    const place = await phone.getElementRect(thing.elementId);
+    const y = place.y + place.height * 2.5;
+    const fromX = place.x + place.width + 90;
+    await phone.execute('mobile: dragFromToForDuration', { duration: 0.1, fromX, fromY: y, toX: fromX - 180, toY: y });
+    await wait(1_500);
+    const after = await look();
+    must(after.moved > before.moved + 40, `the table does not slide: ${JSON.stringify([before, after, place])}`);
+    must(Math.abs(after.year - before.year) < 2, `the year slides away: ${JSON.stringify([before, after])}`);
+    return { before, after };
+  });
   await step('down-payment', async () => {
     await web(() => document.querySelector('#tab-summary').click());
     await wait(1_000);
