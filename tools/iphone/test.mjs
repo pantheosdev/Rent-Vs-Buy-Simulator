@@ -38,13 +38,19 @@ async function toPage() {
   await phone.switchContext(all.includes(tab) ? tab : all.at(-1));
 }
 /** A Safari that starts again can bring back its old tab. The one to test is in sight and has the right address. */
-async function findTab(way) {
+async function findTab(way, search = '') {
   tab = null;
-  for (let i = 0; i < 30; i++) {
+  const started = Date.now();
+  for (let i = 0; i < 60; i++) {
     for (const one of (await tabs()).reverse()) {
       await phone.switchContext(one);
-      const isIt = (path) => location.pathname === path && document.visibilityState === 'visible';
-      if (await phone.execute(isIt, way).catch(() => false)) return (tab = one);
+      // Until the new page is there, Safari still shows the old one, which looks the same but does nothing.
+      const isIt = (path, after) =>
+        location.pathname === path && location.search === after && document.visibilityState === 'visible';
+      if (await phone.execute(isIt, way, search).catch(() => false)) {
+        console.log(`${way}${search} is there after ${Math.round((Date.now() - started) / 1000)} seconds`);
+        return (tab = one);
+      }
     }
     await wait(2_000);
   }
@@ -136,8 +142,9 @@ async function use(name, way, dark) {
   // Every round starts from the example, not from what the round before left behind.
   await web(() => localStorage.clear());
   await toPage();
-  await phone.url(`${address}${way}?${Date.now()}`);
-  await findTab(way);
+  const search = `?${Date.now()}`;
+  await phone.url(`${address}${way}${search}`);
+  await findTab(way, search);
   await untilReady();
   await closeTip();
   await phone.execute('mobile: tap', { x: 3, y: 60 }).catch(() => {});
