@@ -327,6 +327,49 @@ async function use(name, way, dark) {
     must(Math.abs(m.bar.bottom - m.inner[1]) < 2, `the bar floats: ${JSON.stringify(m)}`);
     return m;
   });
+  // The moon or the sun at the top changes the look, and touching it again brings the old one back.
+  await step('look-button', async () => {
+    await web(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await wait(900);
+    const now = () => web(() => [
+      getComputedStyle(document.body).backgroundColor,
+      document.querySelector('header button[aria-label]').getAttribute('aria-label'),
+    ]);
+    const before = await now();
+    await touch(before[1], 'Button');
+    await wait(1_200);
+    const after = await now();
+    await picture('look-changed');
+    must(after[0] !== before[0], `nothing changes: ${JSON.stringify([before, after])}`);
+    await touch(after[1], 'Button');
+    await wait(1_200);
+    const back = await now();
+    must(back[0] === before[0], `it does not go back: ${JSON.stringify([before, back])}`);
+    return { before, after };
+  });
+  await step('saskatoon', async () => {
+    const small = await web(() => {
+      const place = document.querySelector('#q-place');
+      place.value = [...place.options].find((o) => o.textContent.trim() === 'Saskatoon').value;
+      place.dispatchEvent(new Event('change', { bubbles: true }));
+      return new Promise((done) => setTimeout(() => {
+        const button = [...document.querySelectorAll('button')].find((b) => /^(Semi|Maison jumelée)/.test(b.textContent.trim()));
+        button.scrollIntoView({ block: 'center', behavior: 'instant' });
+        done(button.textContent.trim());
+      }, 800));
+    });
+    await wait(900);
+    await touch(small, 'Button');
+    await wait(1_500);
+    const m = await web(() => [
+      document.querySelector('#q-price').value,
+      document.querySelector('h1').textContent.trim(),
+      document.documentElement.scrollWidth - innerWidth,
+    ]);
+    must(m[0].replace(/\D/g, '') === '446000', `the price is ${m[0]}`);
+    must(m[2] <= 0, `${m[2]} too wide`);
+    return m;
+  });
   await step('pdf', async () => {
     await web(() => [...document.querySelectorAll('button')].find((b) => /PDF/.test(b.textContent)).scrollIntoView({ block: 'center', behavior: 'instant' }));
     await wait(900);
