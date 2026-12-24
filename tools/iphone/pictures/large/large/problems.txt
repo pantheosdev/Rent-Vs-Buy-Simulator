@@ -1,2 +1,0 @@
-english-light keyboard: no keyboard
-english-light typed: "9" cannot be found on the screen
