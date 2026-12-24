@@ -262,6 +262,27 @@ async function use(name, way, dark) {
     must(Math.abs(after.year - before.year) < 2, `the year slides away: ${JSON.stringify([before, after])}`);
     return { before, after };
   });
+  // The question for people who own already opens with a finger, and fits.
+  await step('owner', async () => {
+    await web(() => document.querySelectorAll('[role=tab]')[2].click());
+    await wait(1_000);
+    const title = await web(() => {
+      const fold = [...document.querySelectorAll('details.rob-fold')].find((f) => /Already own|Déjà propri/.test(f.textContent));
+      fold.scrollIntoView({ block: 'center', behavior: 'instant' });
+      fold.dataset.test = 'owner';
+      return fold.querySelector('h2').textContent.trim();
+    });
+    await wait(900);
+    await touch(title);
+    await wait(1_200);
+    const m = await web(() => {
+      const fold = document.querySelector('details[data-test=owner]');
+      return { open: fold.open, bars: fold.querySelectorAll('.rob-case').length, wide: document.documentElement.scrollWidth - innerWidth };
+    });
+    must(m.open, 'it does not open with a finger');
+    must(m.bars >= 3 && m.wide <= 0, JSON.stringify(m));
+    return m;
+  });
   await step('down-payment', async () => {
     await web(() => document.querySelector('#tab-summary').click());
     await wait(1_000);
