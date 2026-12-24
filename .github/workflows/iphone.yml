@@ -74,6 +74,7 @@ jobs:
           path: found
       - name: Save the pictures on this branch
         run: |
+          test -d found || { echo "No pictures: no Mac was free, so no phone was started"; exit 0; }
           rm -rf tools/iphone/pictures && mv found tools/iphone/pictures
           command -v convert > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick > /dev/null)
           find tools/iphone/pictures -name '*.png' -exec sh -c 'convert "$1" -resize 50% -quality 80 "${1%.png}.jpg" && rm "$1"' _ {} \;
