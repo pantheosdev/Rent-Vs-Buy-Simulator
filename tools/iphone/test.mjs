@@ -166,6 +166,25 @@ async function use(name, way, dark) {
     must(m.wide <= 0, `the page is ${m.wide} too wide`);
     return m;
   });
+  // A city brings its typical home, and "Elsewhere" brings the example back.
+  await step('city', async () => {
+    const go = async (city) => {
+      await web((name) => {
+        const place = document.querySelector('#q-place');
+        place.value = [...place.options].find((o) => o.textContent.trim() === name).value;
+        place.dispatchEvent(new Event('change', { bubbles: true }));
+      }, city);
+      await wait(2_500);
+      return web(() => ['price', 'down', 'rent'].map((name) => document.querySelector(`#q-${name}`).value.replace(/\D/g, '')).join());
+    };
+    const first = await web(() => document.querySelector('#q-place').selectedOptions[0].textContent.trim());
+    const london = await go('London');
+    await picture('london');
+    must(london === '464000,92800,2410', `London has ${london}`);
+    const back = await go(first);
+    must(back === '800000,160000,3200', `the example is ${back}`);
+    return { london, back };
+  });
   await step('keyboard', async () => {
     await middle('#q-price');
     await touch(words.price, 'TextField');
@@ -198,6 +217,30 @@ async function use(name, way, dark) {
     const now = await web(() => [document.querySelector('h1').textContent, document.querySelector('#q-price').value]);
     must(now[0] !== words.title, 'the answer does not change');
     return now;
+  });
+  await step('down-follows', async () => {
+    const down = await web(() => document.querySelector('#q-down').value);
+    must(down.replace(/\D/g, '') === '190000', `20% of $950,000 is not ${down}`);
+    return down;
+  });
+  // The assumptions are behind one line, which opens with a finger.
+  await step('assumptions', async () => {
+    const title = await web(() => {
+      const fold = document.querySelector('.rob-ask details');
+      fold.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return fold.querySelector('summary span').firstChild.textContent.trim();
+    });
+    await wait(900);
+    await touch(title);
+    await wait(1_000);
+    const m = await web(() => [
+      document.querySelector('.rob-ask details').open,
+      document.querySelector('#q-home_growth_pct').getBoundingClientRect().height,
+      document.documentElement.scrollWidth - innerWidth,
+    ]);
+    must(m[0] && m[1] > 20, `it does not open with a finger: ${m}`);
+    must(m[2] <= 0, `${m[2]} too wide`);
+    return m;
   });
   await step('date', async () => {
     await web(() => {
@@ -256,6 +299,33 @@ async function use(name, way, dark) {
     must(Math.abs(after[1] - before[1]) < 5, 'the page moves while dragging along the chart');
     return { said: after[0], rect, place };
   });
+  // What it takes for the other side to win: the line follows the finger, and so does the answer.
+  await step('tipping-point', async () => {
+    await middle('#s-home_growth_pct');
+    const look = () => web(() => {
+      const line = document.querySelector('#s-home_growth_pct');
+      return { share: (line.value - line.min) / (line.max - line.min), value: line.value, field: document.querySelector('#q-home_growth_pct').value, page: scrollY };
+    });
+    const before = await look();
+    const { height: end } = await phone.getWindowRect();
+    let place = null;
+    for (const one of await phone.$$(`-ios predicate string:type == 'XCUIElementTypeSlider'`).getElements()) {
+      const rect = await phone.getElementRect(one.elementId);
+      const off = Math.abs(rect.y + rect.height / 2 - end / 2);
+      if (rect.width > 100 && (!place || off < place.off)) place = { ...rect, off };
+    }
+    must(place, 'the line cannot be found');
+    const thumb = 24;
+    const at = (share) => place.x + thumb / 2 + share * (place.width - thumb);
+    const y = place.y + place.height / 2;
+    await phone.execute('mobile: dragFromToForDuration', { duration: 0.3, fromX: at(before.share), fromY: y, toX: at(before.share + 0.25), toY: y });
+    await wait(2_000);
+    const after = await look();
+    must(Number(after.value) > Number(before.value) + 1, `the line does not move: ${JSON.stringify([before, after, place])}`);
+    must(after.field !== before.field, 'the answer does not follow');
+    must(Math.abs(after.page - before.page) < 60, 'the page moves while dragging');
+    return { before, after };
+  });
   for (const [i, tab] of words.tabs.entries())
     await step(`tab-${i + 1}`, async () => {
       await web(() => document.querySelector('[role=tablist]').scrollIntoView({ behavior: 'instant' }));
@@ -292,7 +362,7 @@ async function use(name, way, dark) {
   });
   // The question for people who own already opens with a finger, and fits.
   await step('owner', async () => {
-    await web(() => document.querySelectorAll('[role=tab]')[2].click());
+    await web(() => document.querySelector('#tab-what_if').click());
     await wait(1_000);
     const title = await web(() => {
       const fold = [...document.querySelectorAll('details.rob-fold')].find((f) => /Already own|Déjà propri/.test(f.textContent));
