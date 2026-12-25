@@ -354,27 +354,32 @@ async function use(name, way, dark) {
     must(back[0] === before[0], `it does not go back: ${JSON.stringify([before, back])}`);
     return { before, after };
   });
-  await step('st-johns', async () => {
-    const small = await web(() => {
+  // The island has no typical home, so a price and a rent are entered there.
+  await step('charlottetown', async () => {
+    await web(() => {
       const place = document.querySelector('#q-place');
-      place.value = [...place.options].find((o) => o.textContent.trim() === "St. John's").value;
+      place.value = [...place.options].find((o) => o.textContent.trim() === 'Charlottetown').value;
       place.dispatchEvent(new Event('change', { bubbles: true }));
-      return new Promise((done) => setTimeout(() => {
-        const button = [...document.querySelectorAll('button')].find((b) => /^(Townhouse|Maison en rangée)/.test(b.textContent.trim()));
-        button.scrollIntoView({ block: 'center', behavior: 'instant' });
-        done(button.textContent.trim());
-      }, 800));
     });
     await wait(900);
-    await touch(small); // iOS calls a button that stays pressed a switch
-    await wait(1_500);
+    await web(() => {
+      for (const [box, amount] of [['#q-price', '371400'], ['#q-down', '74280'], ['#q-rent', '1973']]) {
+        const input = document.querySelector(box);
+        input.value = amount;
+        for (const event of ['input', 'change', 'blur']) input.dispatchEvent(new Event(event, { bubbles: true }));
+      }
+    });
+    await wait(2_500);
+    await picture('charlottetown');
     const m = await web(() => [
       document.querySelector('#q-price').value,
+      document.querySelector('header, .rob-top, main').parentElement.textContent.match(/371.400/g)?.length ?? 0,
       document.querySelector('h1').textContent.trim(),
       document.documentElement.scrollWidth - innerWidth,
     ]);
-    must(m[0].replace(/\D/g, '') === '314100', `the price is ${m[0]}`);
-    must(m[2] <= 0, `${m[2]} too wide`);
+    must(m[0].replace(/\D/g, '') === '371400', `the price is ${m[0]}`);
+    must(m[1] >= 1, `the headline is about another home: ${m}`);
+    must(m[3] <= 0, `${m[3]} too wide`);
     return m;
   });
   await step('pdf', async () => {
