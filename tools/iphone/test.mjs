@@ -223,6 +223,39 @@ async function use(name, way, dark) {
     must(down.replace(/\D/g, '') === '190000', `20% of $950,000 is not ${down}`);
     return down;
   });
+  // A small down payment, a condo, another price and back again: 20% and every result must be the same as before.
+  await step('there-and-back', async () => {
+    const press = async (css, which) => {
+      await web((s, n) => [...document.querySelectorAll(s)].at(n).click(), css, which);
+      await wait(1_500);
+    };
+    const price = async (amount) => {
+      await web((v) => {
+        const field = document.querySelector('#q-price');
+        field.focus();
+        field.value = v;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        field.blur();
+      }, amount);
+      await wait(1_500);
+    };
+    const read = () =>
+      web(() => [document.querySelector('h1').textContent.trim(), ...['price', 'down', 'rent'].map((n) => document.querySelector(`#q-${n}`).value)]);
+    const before = await read();
+    await press('.rob-ask .rob-row button', 1); // Condo
+    await price('500000');
+    await press('.rob-downs button', 0);
+    const away = await read();
+    await press('.rob-ask .rob-row button', 0); // House
+    await price('950000');
+    await press('.rob-downs button', -1);
+    await wait(2_000);
+    const after = await read();
+    must(away[2].replace(/\D/g, '') === '25000', `the least of $500,000 is not ${away[2]}`);
+    must(JSON.stringify(after) === JSON.stringify(before), `before ${before}, after ${after}`);
+    return { away, after };
+  });
   // The assumptions are behind one line, which opens with a finger.
   await step('assumptions', async () => {
     const title = await web(() => {
