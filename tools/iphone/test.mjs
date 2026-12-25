@@ -241,7 +241,8 @@ async function use(name, way, dark) {
       await wait(1_500);
     };
     const read = () =>
-      web(() => [document.querySelector('h1').textContent.trim(), ...['price', 'down', 'rent'].map((n) => document.querySelector(`#q-${n}`).value)]);
+      web(() => [document.querySelector('h1').textContent.trim(), ...['price', 'down', 'rent'].map((n) => document.querySelector(`#q-${n}`).value), document.querySelector('.rob-sweet')?.textContent.trim()]);
+    await wait(2_000);
     const before = await read();
     await press('.rob-ask .rob-row button', 1); // Condo
     await price('500000');
