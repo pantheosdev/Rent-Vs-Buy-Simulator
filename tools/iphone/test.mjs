@@ -257,6 +257,37 @@ async function use(name, way, dark) {
     must(JSON.stringify(after) === JSON.stringify(before), `before ${before}, after ${after}`);
     return { away, after };
   });
+  // The page says at which rent the other side wins. Typed in, it must.
+  await step('promise', async () => {
+    const rent = async (amount) => {
+      await web((v) => {
+        const field = document.querySelector('#q-rent');
+        field.focus();
+        field.value = v;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        field.blur();
+      }, amount);
+      await wait(3_000);
+    };
+    // The title of the tips names the side that is behind.
+    const read = () =>
+      web(() => [
+        document.querySelector('.rob-tips h2').textContent.trim(),
+        document.querySelector('#s-rent-text').textContent.trim(),
+        document.querySelector('#q-rent').value,
+      ]);
+    const before = await read();
+    const said = before[1].replace(/\D/g, '');
+    must(said.length >= 3, `no rent is named: ${before[1]}`);
+    await rent(said);
+    const other = await read();
+    await rent(before[2].replace(/\D/g, ''));
+    const after = await read();
+    must(other[0] !== before[0], `${before[1]}, but typed in the same side wins`);
+    must(JSON.stringify(after) === JSON.stringify(before), `before ${before}, after ${after}`);
+    return { before, other };
+  });
   // The assumptions are behind one line, which opens with a finger.
   await step('assumptions', async () => {
     const title = await web(() => {
