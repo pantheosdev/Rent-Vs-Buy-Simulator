@@ -24,6 +24,9 @@ const phone = await remote({
     'appium:webviewConnectTimeout': 30_000,
   },
 });
+/** Somebody else's answers: a home of $500,000 against a rent of $2,100. */
+const LINK =
+  '#s=WzE0LHsidW5pbnN1cmVkIjo0Ljc5LCJpbnN1cmVkIjo0LjQxLCJvd24iOltdLCJob21lIjpudWxsfSw1MDAwMDAsMTAwMDAwLCJFbHNld2hlcmUgaW4gT250YXJpbyIsdHJ1ZSxmYWxzZSxmYWxzZSwiMjAyNi0xMi0yNiIsbnVsbCw0Ljc5LDI1LDUsbnVsbCwwLG51bGwsbnVsbCwwLDMuNiwwLDUsbnVsbCxudWxsLG51bGwsMjUwMCwxMDAwLG51bGwsMTUwMCwyMTAwLHRydWUsMzAsbnVsbCw2LDE1MDAsMTAsMy4xLDMuMSw2LjEsMi4xLG51bGwsbnVsbCxudWxsLDEwMCwyLDAsMCwxNTAwLDAsMCwzMCxudWxsLDAsMCwxMCwxNSwyMCxudWxsLG51bGwsZmFsc2UsbnVsbCxudWxsLG51bGwsbnVsbCxmYWxzZSxudWxsLG51bGwsMCxudWxsLGZhbHNlXQ';
 const found = [];
 let round = '';
 let shots = 0;
@@ -593,6 +596,56 @@ async function use(name, way, dark) {
     must(m[1] >= 1, `the headline is about another home: ${m}`);
     must(m[3] <= 0, `${m[3]} too wide`);
     return m;
+  });
+  // A link from somebody else shows their answers, and one touch brings the own ones back. Half a link says so.
+  await step('link', async () => {
+    const price = () => web(() => document.querySelector('#q-price').value.replace(/\D/g, ''));
+    const mine = await price();
+    await web((hash) => (location.hash = hash), LINK);
+    await wait(3_000);
+    const theirs = await price();
+    must(theirs === '500000', `the link shows ${theirs}`);
+    const back = await web(() => {
+      const button = document.querySelector('.rob-kept button');
+      button?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return button?.textContent.trim();
+    });
+    must(back, 'the own answers are not kept');
+    await wait(900);
+    await picture('link-kept');
+    const wide = await web(() => document.documentElement.scrollWidth - innerWidth);
+    must(wide <= 0, `${wide} too wide`);
+    must(await touchUntil(() => !document.querySelector('.rob-kept'), back, 'Button'), 'the button does not answer');
+    const again = await price();
+    must(again === mine, `their own price was ${mine} and is ${again}`);
+    await web((hash) => (location.hash = hash), LINK.slice(0, 40));
+    await wait(1_500);
+    const broken = await web(() => document.querySelector('.rob-kept')?.textContent.trim());
+    must(broken, 'half a link says nothing');
+    must((await price()) === mine, 'half a link changes the answers');
+    return { mine, theirs, back, broken };
+  });
+  // Whoever enters their cash reads that closing costs come on top. The down payment stays.
+  await step('cash', async () => {
+    const enter = async (amount) => {
+      await web((v) => {
+        const field = document.querySelector('#q-cash');
+        field.focus();
+        field.value = v;
+        for (const event of ['input', 'change']) field.dispatchEvent(new Event(event, { bubbles: true }));
+        field.blur();
+      }, amount);
+      await wait(2_500);
+      return web(() => [document.querySelector('#q-down').value, document.querySelector('.rob-ask').textContent.match(/(Closing costs of about|Les frais d'achat d'environ)[^.]*\./)?.[0]]);
+    };
+    const [before] = await enter('');
+    const [down, line] = await enter('90000');
+    await middle('#q-cash');
+    await picture('closing-costs');
+    must(line, 'no word on closing costs');
+    must(down === before, `the down payment was ${before} and is ${down}`);
+    await enter('');
+    return { down, line };
   });
   await step('pdf', async () => {
     await web(() => [...document.querySelectorAll('button')].find((b) => /PDF/.test(b.textContent)).scrollIntoView({ block: 'center', behavior: 'instant' }));
