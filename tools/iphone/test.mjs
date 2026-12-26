@@ -399,12 +399,13 @@ async function use(name, way, dark) {
       return { share: (line.value - line.min) / (line.max - line.min), value: line.value, field: document.querySelector('#q-home_growth_pct').value, page: scrollY };
     });
     const before = await look();
-    const { height: end } = await phone.getWindowRect();
+    // Several lines look alike, and Safari's own bars move them. So it is the one with this name.
+    const named = (name) => String(name).startsWith('Home price growth') || String(name).startsWith('Hausse du prix');
     let place = null;
     for (const one of await phone.$$(`-ios predicate string:type == 'XCUIElementTypeSlider'`).getElements()) {
       const rect = await phone.getElementRect(one.elementId);
-      const off = Math.abs(rect.y + rect.height / 2 - end / 2);
-      if (rect.width > 100 && (!place || off < place.off)) place = { ...rect, off };
+      const name = await one.getAttribute('label');
+      if (rect.width > 100 && named(name) && (!place || rect.y > 0)) place = { ...rect, name };
     }
     must(place, 'the line cannot be found');
     const thumb = 24;
