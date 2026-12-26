@@ -20,8 +20,8 @@ jobs:
       max-parallel: 1 # GitHub seldom has two Macs free. With none free for 15 minutes it cancels: push again
       matrix:
         include:
-          - { mac: macos-26, kind: 'iPhone 16 Pro Max', ios: '26', name: large }
           - { mac: macos-15, kind: 'iPhone SE (3rd generation)', ios: '18', name: small }
+          - { mac: macos-26, kind: 'iPhone 16 Pro Max', ios: '26', name: large }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     steps:
