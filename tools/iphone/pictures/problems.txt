@@ -1,4 +1,0 @@
-english-light not-a-citizen: WebDriverError: TypeError: null is not an object (evaluating 'document.querySelector('#q-non_resident').checked') when running "execute/sync" with method "POST" and args "() => [
-english-light tab-4: opens Costs
-english-light table: WebDriverError: TypeError: null is not an object (evaluating 'document.querySelector(s).scrollIntoView') when running "execute/sync" with method "POST" and args "(s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' })"
-french-dark not-a-citizen: WebDriverError: TypeError: null is not an object (evaluating 'document.querySelector('#q-non_resident').checked') when running "execute/sync" with method "POST" and args "() => [
