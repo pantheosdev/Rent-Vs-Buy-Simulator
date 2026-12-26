@@ -643,6 +643,7 @@ async function use(name, way, dark) {
     await middle('#q-cash');
     await picture('closing-costs');
     must(line, 'no word on closing costs');
+    must(!(await web(() => document.querySelector('.rob-kept'))), 'half a link is still mentioned after a change');
     must(down === before, `the down payment was ${before} and is ${down}`);
     await enter('');
     return { down, line };

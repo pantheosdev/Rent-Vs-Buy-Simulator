@@ -14,7 +14,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A new version takes some minutes to go live. version.txt names the scripts of the one to test, English and French.
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v7
+      - name: Wait until the site shows this version
+        run: |
+          { read -r english; read -r french; } < tools/iphone/version.txt
+          site=https://rent-or-buy.in-canada.workers.dev
+          for i in $(seq 120); do
+            if curl -sS "$site/" | grep -qF "$english" && curl -sS "$site/fr/" | grep -qF "$french"; then echo "Live"; exit 0; fi
+            sleep 30
+          done
+          echo "Not live after an hour"; exit 1
+
   safari:
+    needs: live
     strategy:
       fail-fast: false
       max-parallel: 1 # GitHub seldom has two Macs free. With none free for 15 minutes it cancels: push again
