@@ -94,6 +94,18 @@ async function touch(label, kind = '*') {
   }
   throw new Error(`"${label}" cannot be found on the screen`);
 }
+/** Taps until it answers. The simulated phone is slow and misses a tap now and then, which must stay visible in the report. */
+async function touchUntil(ready, label, kind) {
+  for (let tap = 1; tap <= 3; tap++) {
+    await touch(label, kind);
+    for (let i = 0; i < 12; i++) {
+      await wait(500);
+      if (await web(ready)) return tap;
+    }
+    console.log(`NO ANSWER to tap ${tap} on "${label}"`);
+  }
+  return 0;
+}
 const middle = (css) =>
   web((s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }), css).then(() => wait(700));
 
@@ -323,7 +335,7 @@ async function use(name, way, dark) {
       return fold.querySelector('summary span').firstChild.textContent.trim();
     });
     await wait(900);
-    await touch(title);
+    await touchUntil(() => document.querySelector('.rob-ask details').open, title);
     await wait(1_000);
     const m = await web(() => [
       document.querySelector('.rob-ask details').open,
@@ -366,8 +378,9 @@ async function use(name, way, dark) {
       document.querySelector('#q-price').scrollIntoView({ block: 'center', behavior: 'instant' });
     });
     await wait(1_200);
-    await touch(await web(() => document.querySelector('.rob-now a').textContent.trim()), 'Link');
-    await wait(2_000);
+    const link = await web(() => document.querySelector('.rob-now a').textContent.trim());
+    await touchUntil(() => Math.abs(document.getElementById('result').getBoundingClientRect().top) < 150, link, 'Link');
+    await wait(1_000);
     const top = await web(() => document.getElementById('result').getBoundingClientRect().top);
     must(Math.abs(top) < 150, `the result is at ${top}`);
     return top;
@@ -479,7 +492,7 @@ async function use(name, way, dark) {
       return fold.querySelector('h2').textContent.trim();
     });
     await wait(900);
-    await touch(title);
+    await touchUntil(() => document.querySelector('details[data-test=owner]').open, title);
     await wait(1_200);
     const m = await web(() => {
       const fold = document.querySelector('details[data-test=owner]');
