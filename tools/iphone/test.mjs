@@ -456,6 +456,8 @@ async function use(name, way, dark) {
   await step('year-chart', async () => {
     await web(() => document.querySelector('#tab-summary').click());
     await wait(1_000);
+    await web(() => document.querySelectorAll('.rob-views .rob-row button')[1].click()); // what you have
+    await wait(1_000);
     await middle('svg .rob-halo');
     const look = await web(() => {
       const label = [...document.querySelectorAll('svg .rob-halo')].find((e) => e.getBoundingClientRect().width);
