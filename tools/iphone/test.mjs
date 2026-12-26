@@ -372,6 +372,26 @@ async function use(name, way, dark) {
   });
   await phone.execute('mobile: tap', { x: 5, y: 120 }).catch(() => {});
   await wait(800);
+  // Not a citizen: the page changes "First-time buyer" along, and gives an answer instead of an error. The way back too.
+  await step('not-a-citizen', async () => {
+    const ticks = () => web(() => [
+      document.querySelector('#q-non_resident').checked,
+      document.querySelector('#q-first_time').checked,
+      document.querySelectorAll('.rob-problem').length,
+    ]);
+    const press = async () => {
+      await web(() => document.querySelector('#q-non_resident').scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await web(() => document.querySelector('#q-non_resident').click());
+      await wait(1_200);
+      return ticks();
+    };
+    const before = await ticks();
+    const abroad = await press();
+    must(abroad[0] && !abroad[1] && !abroad[2], `ticked: ${abroad}`);
+    const back = await press();
+    must(String(back) === String(before), `back again: ${back}, before ${before}`);
+    return { before, abroad, back };
+  });
   await step('see-result', async () => {
     await web(() => {
       document.activeElement.blur();
