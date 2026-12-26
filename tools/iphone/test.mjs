@@ -288,6 +288,33 @@ async function use(name, way, dark) {
     must(JSON.stringify(after) === JSON.stringify(before), `before ${before}, after ${after}`);
     return { before, other };
   });
+  // A slip of the finger in one box bothers only that box, an amount in words is understood, and a save tells what was typed.
+  await step('typing', async () => {
+    const price = async (amount) => {
+      await web((v) => {
+        const field = document.querySelector('#q-price');
+        field.focus();
+        field.value = v;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        field.blur();
+      }, amount);
+      await wait(2_000);
+    };
+    const complaints = () => web(() => [...document.querySelectorAll('.rob-problem')].map((x) => x.id));
+    const before = await web(() => document.querySelector('#q-price').value);
+    await price('-750000');
+    const wrong = await complaints();
+    await price('1.2 million');
+    const read = await web(() => document.querySelector('#q-price').value);
+    const left = await complaints();
+    await price(before.replace(/\D/g, ''));
+    const saved = await web(() => JSON.parse(localStorage.getItem('rent-or-buy')).own);
+    must(JSON.stringify(wrong) === '["q-price-problem"]', `these complain: ${wrong}`);
+    must(read.replace(/\D/g, '') === '1200000' && !left.length, `read as ${read}, ${left}`);
+    must(Array.isArray(saved) && !saved.length, `saved as typed: ${saved}`);
+    return { wrong, read, saved };
+  });
   // The assumptions are behind one line, which opens with a finger.
   await step('assumptions', async () => {
     const title = await web(() => {
