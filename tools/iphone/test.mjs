@@ -452,6 +452,19 @@ async function use(name, way, dark) {
     must(Math.abs(after.year - before.year) < 2, `the year slides away: ${JSON.stringify([before, after])}`);
     return { before, after };
   });
+  // In the chart of every year, the break-even label stays off the amounts, and a line behind it stops at its edge.
+  await step('year-chart', async () => {
+    await web(() => document.querySelector('#tab-summary').click());
+    await wait(1_000);
+    await middle('svg .rob-halo');
+    const look = await web(() => {
+      const label = [...document.querySelectorAll('svg .rob-halo')].find((e) => e.getBoundingClientRect().width);
+      const [box, axis] = [label, label.closest('svg').querySelector('line')].map((e) => e.getBoundingClientRect());
+      return { words: label.textContent.trim(), left: box.left, axis: axis.left, edge: parseFloat(getComputedStyle(label).strokeWidth) };
+    });
+    must(look.left >= look.axis - 1 && look.edge >= 8, `the label is in the way: ${JSON.stringify(look)}`);
+    return look;
+  });
   // The question for people who own already opens with a finger, and fits.
   await step('owner', async () => {
     await web(() => document.querySelector('#tab-what_if').click());
