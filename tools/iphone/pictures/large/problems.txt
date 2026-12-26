@@ -1,3 +1,0 @@
-english-light see-result: the result is at 4670
-english-light owner: it does not open with a finger
-french-dark assumptions: it does not open with a finger: false,48,0
