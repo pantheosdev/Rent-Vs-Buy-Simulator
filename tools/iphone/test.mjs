@@ -95,12 +95,12 @@ async function touch(label, kind = '*') {
   throw new Error(`"${label}" cannot be found on the screen`);
 }
 /** Taps until it answers. The simulated phone is slow and misses a tap now and then, which must stay visible in the report. */
-async function touchUntil(ready, label, kind) {
+async function touchUntil(ready, label, kind, value) {
   for (let tap = 1; tap <= 3; tap++) {
     await touch(label, kind);
     for (let i = 0; i < 12; i++) {
       await wait(500);
-      if (await web(ready)) return tap;
+      if (await web(ready, value)) return tap;
     }
     console.log(`NO ANSWER to tap ${tap} on "${label}"`);
   }
@@ -374,21 +374,22 @@ async function use(name, way, dark) {
   await wait(800);
   // Not a citizen: the page changes "First-time buyer" along, and gives an answer instead of an error. The way back too.
   await step('not-a-citizen', async () => {
-    const ticks = () => web(() => [
-      document.querySelector('#q-non_resident').checked,
-      document.querySelector('#q-first_time').checked,
-      document.querySelectorAll('.rob-problem').length,
-    ]);
-    const press = async () => {
-      await web(() => document.querySelector('#q-non_resident').scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await web(() => document.querySelector('#q-non_resident').click());
-      await wait(1_200);
-      return ticks();
+    const boxes = (press) => {
+      const box = (words) => [...document.querySelectorAll('label')].find((e) => words.test(e.textContent))?.querySelector('input');
+      const abroad = box(/citizen|citoyen/i);
+      if (press) abroad.scrollIntoView({ block: 'center', behavior: 'instant' });
+      if (press) abroad.click();
+      return [abroad.checked, box(/First-time buyer|Premier achat/).checked, document.querySelectorAll('.rob-problem').length];
     };
-    const before = await ticks();
-    const abroad = await press();
+    const tick = async (press) => {
+      if (press) await web(boxes, true);
+      await wait(1_200);
+      return web(boxes, false);
+    };
+    const before = await tick(false);
+    const abroad = await tick(true);
     must(abroad[0] && !abroad[1] && !abroad[2], `ticked: ${abroad}`);
-    const back = await press();
+    const back = await tick(true);
     must(String(back) === String(before), `back again: ${back}, before ${before}`);
     return { before, abroad, back };
   });
@@ -456,8 +457,8 @@ async function use(name, way, dark) {
     await step(`tab-${i + 1}`, async () => {
       await web(() => document.querySelector('[role=tablist]').scrollIntoView({ behavior: 'instant' }));
       await wait(700);
-      await touch(tab);
-      await wait(1_200);
+      await touchUntil((i) => document.querySelectorAll('[role=tab]')[i].ariaSelected === 'true', tab, undefined, i);
+      await wait(700);
       const m = await web(() => [
         document.querySelector('[role=tab][aria-selected=true]').textContent.trim(),
         document.documentElement.scrollWidth - innerWidth,
