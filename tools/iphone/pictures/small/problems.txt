@@ -1,4 +1,1 @@
-english-light tipping-point: the line does not move: [{"share":0.5083333333333333,"value":"3.1","field":"3.1%","page":6004},{"share":0.5083333333333333,"value":"3.1","field":"3.1%","page":6004},{"y":353,"x":18,"width":339,"height":45,"off":42}]
-english-light year-chart: WebDriverError: TypeError: null is not an object (evaluating 'document.querySelector(s).scrollIntoView') when running "execute/sync" with method "POST" and args "(s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' })"
-french-dark tipping-point: the line does not move: [{"share":0.5083333333333333,"value":"3.1","field":"3,1 %","page":6309},{"share":0.5083333333333333,"value":"3.1","field":"3,1 %","page":6309},{"y":353,"x":18,"width":339,"height":45,"off":42}]
-french-dark year-chart: WebDriverError: TypeError: null is not an object (evaluating 'document.querySelector(s).scrollIntoView') when running "execute/sync" with method "POST" and args "(s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' })"
+No problems
