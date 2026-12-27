@@ -212,6 +212,30 @@ async function use(name, way, dark) {
     must(after.wide <= 0, `the page is ${after.wide} too wide`);
     return seen;
   });
+  // Only when the film alone is tested: four fresh openings, to see how often it does not start, and whether a small move helps.
+  if (only) {
+    await step('film-again', async () => {
+      const all = [];
+      for (let i = 0; i < 4; i++) {
+        await open(way, `?${Date.now()}`);
+        await untilReady();
+        await web(record);
+        await web(() => document.querySelector('.rob-stage').scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await wait(9_000);
+        const { frames, looks, told } = await web(summary);
+        const one = { frames, looks, told };
+        if (!frames) {
+          await web(() => scrollBy(0, 20));
+          await wait(3_000);
+          one.afterMove = (await web(summary)).frames;
+        }
+        console.log(`${round} opening ${i + 1}: ${JSON.stringify(one)}`);
+        all.push(one);
+      }
+      must(all.every((one) => one.frames > 0), `it did not start every time: ${JSON.stringify(all)}`);
+      return all;
+    });
+  }
   // A finger starts it again, stops it on the way, and lets it go on from there.
   await step('film-button', async () => {
     await middle('.rob-film .rob-controls'); // on a small phone the bar at the bottom covered them

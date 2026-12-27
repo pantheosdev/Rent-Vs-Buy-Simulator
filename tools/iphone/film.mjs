@@ -4,6 +4,11 @@
 export function record() {
   const seen = (window.filmSeen = []);
   const turn = (window.filmTurn = (window.filmTurn ?? 0) + 1);
+  // An eye of its own on the film: when it does not start, this says whether Safari ever told the page that it is in sight.
+  window.filmEye?.disconnect();
+  const told = (window.filmTold = []);
+  window.filmEye = new IntersectionObserver((all) => all.forEach((e) => told.push(Math.round(e.intersectionRatio * 100) / 100)), { threshold: 0.6 });
+  window.filmEye.observe(document.querySelector('.rob-stage').parentElement);
   const look = () => {
     if (window.filmTurn !== turn) return;
     const towers = [...document.querySelectorAll('.rob-has')].map((e) => e.getBoundingClientRect().height);
@@ -23,6 +28,8 @@ export function summary() {
   return {
     years: seen.map((one) => one[1]).filter((year, i, all) => year !== all[i - 1]), // each time another one stood there
     last: seen.at(-1)[1],
+    looks: seen.length, // frames that Safari drew at all
+    told: window.filmTold,
     frames: moving.length, // in which something moved
     seconds: moving.length ? Math.round((moving.at(-1)[0] - moving[0][0]) / 100) / 10 : 0,
     slowest: Math.round(Math.max(0, ...gaps)), // milliseconds between two frames while it runs
