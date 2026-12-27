@@ -148,20 +148,29 @@ async function closeTip() {
   console.log('The tip of Safari is', (await phone.getPageSource()).includes('View Bookmarks') ? 'still there' : 'gone');
 }
 
+/** A phone that has just started can lose the first address it gets. Then it gets it again, and the report says so. */
+async function open(way, search) {
+  for (let turn = 1; ; turn++) {
+    await toPage();
+    await phone.url(`${address}${way}${search}`).catch((error) => console.log('NO ANSWER', error.message.split('\n')[0]));
+    try {
+      return await findTab(way, search);
+    } catch (error) {
+      console.log(`NO ANSWER to address ${turn}: ${error.message}. Open: ${JSON.stringify(await tabs())}`);
+      if (turn === 3) throw error;
+    }
+  }
+}
+
 async function use(name, way, dark) {
   round = name;
   execFileSync('xcrun', ['simctl', 'ui', device, 'appearance', dark ? 'dark' : 'light']);
   tab = null;
-  await toPage();
-  await phone.url(address + way);
-  await findTab(way);
+  await open(way, '');
   await untilReady();
   // Every round starts from the example, not from what the round before left behind.
   await web(() => localStorage.clear());
-  await toPage();
-  const search = `?${Date.now()}`;
-  await phone.url(`${address}${way}${search}`);
-  await findTab(way, search);
+  await open(way, `?${Date.now()}`);
   await untilReady();
   await closeTip();
   await phone.execute('mobile: tap', { x: 3, y: 60 }).catch(() => {});
