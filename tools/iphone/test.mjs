@@ -189,8 +189,7 @@ async function use(name, way, dark) {
     must(before.year === before.stay, `it stands at year ${before.year} before anybody sees it`);
     await web(record);
     await web(() => document.querySelector('.rob-stage').scrollIntoView({ block: 'center', behavior: 'instant' }));
-    for (let i = 1; i <= 7; i++) await picture(`film-runs-${i}`);
-    await wait(6_000);
+    await wait(9_000); // no pictures yet: they slow the phone down
     const seen = await web(summary);
     const after = await web(now);
     const { years } = seen;
@@ -206,6 +205,7 @@ async function use(name, way, dark) {
   });
   // A finger starts it again, stops it on the way, and lets it go on from there.
   await step('film-button', async () => {
+    await middle('.rob-film .rob-controls'); // on a small phone the bar at the bottom covered them
     const rest = await web(now);
     const { x, y, width, height } = await touch(rest.button, 'Button');
     const press = () => phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
@@ -229,17 +229,21 @@ async function use(name, way, dark) {
     const seen = await web(summary);
     const report = JSON.stringify([stopped, seen]);
     must(seen.years[0] === stopped.year && seen.last === stopped.stay && !seen.shrinks, `it does not go on from there: ${report}`);
+    await press();
+    for (let i = 1; i <= 4; i++) await picture(`film-runs-${i}`);
+    await wait(6_000);
     return { stopped, seen };
   });
   // The line under it follows a finger to any year, and the page stays where it is.
   await step('film-line', async () => {
+    await middle('.rob-film .rob-controls');
     const before = await web(now);
     const name = await web(() => document.querySelector('label[for=film]').textContent.trim().slice(0, 12)); // its value may follow
     let place = null;
     for (const one of await phone.$$(`-ios predicate string:type == 'XCUIElementTypeSlider'`).getElements()) {
       if (!String(await one.getAttribute('label')).startsWith(name)) continue;
       const rect = await phone.getElementRect(one.elementId);
-      if (rect.width > 60 && rect.y > 0) place = rect;
+      if (rect.width > 60 && rect.y > 0 && rect.y < (await phone.getWindowRect()).height) place = rect;
     }
     must(place, `the line "${name}" cannot be found`);
     const y = place.y + place.height / 2;
