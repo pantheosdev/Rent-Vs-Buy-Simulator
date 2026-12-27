@@ -219,13 +219,14 @@ async function use(name, way, dark) {
     const { x, y, width, height } = await touch(rest.button, 'Button');
     const press = () => phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
     let stopped = null;
-    for (let i = 0; i < 8 && !stopped; i++) {
-      await wait(400);
-      const running = (await web(now)).button !== rest.button;
-      await press(); // stops it, or starts it again when it was over already
-      await wait(400);
+    // Two taps in a row, with no look in between: on a slow Mac a look takes 2 seconds, and the film is over after 5.
+    for (let i = 0; i < 6 && !stopped; i++) {
+      for (let k = 0; k < 10 && (await web(now)).button !== rest.button; k++) await wait(1_000);
+      await press();
+      await press();
       const here = await web(now);
-      if (running && here.button === rest.button && here.year < here.stay) stopped = here;
+      console.log(`${round} two taps: ${JSON.stringify([here.year, here.button])}`);
+      if (here.button === rest.button && here.year < here.stay) stopped = here;
     }
     must(stopped, 'a finger cannot stop it on its way');
     await wait(1_500);
