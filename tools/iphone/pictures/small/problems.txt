@@ -1,4 +1,0 @@
-english-light film-button: a finger cannot stop it on its way
-english-light film-line: the year does not follow the finger: [{"year":10,"stay":10,"button":"Play","says":"After 10 years: Renting ahead by $14,000","page":366,"wide":0},{"year":10,"stay":10,"button":"Play","says":"After 10 years: Renting ahead by $14,000","page":366,"wide":0},{"y":2772,"x":132,"width":225,"height":44}]
-french-dark film-button: a finger cannot stop it on its way
-french-dark film-line: the year does not follow the finger: [{"year":10,"stay":10,"button":"Lancer","says":"Après 10 ans : 14 000 $ pour la location","page":393,"wide":0},{"year":10,"stay":10,"button":"Lancer","says":"Après 10 ans : 14 000 $ pour la location","page":393,"wide":0},{"y":2894,"x":132,"width":225,"height":44}]
