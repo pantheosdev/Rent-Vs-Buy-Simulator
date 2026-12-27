@@ -1,2 +1,0 @@
-english-light film-button: a finger cannot stop it on its way
-french-dark film-button: a finger cannot stop it on its way
