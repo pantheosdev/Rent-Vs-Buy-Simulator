@@ -1,10 +1,11 @@
 /** Uses a website in Safari on a simulated iPhone, with real taps, the real keyboard and pictures of every step.
- * Usage: node test.mjs <address> <device id> <folder for the pictures> */
+ * Usage: node test.mjs <address> <device id> <folder for the pictures> [only the steps that start with this] */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { remote } from 'webdriverio';
+import { now, record, summary } from './film.mjs';
 
-const [address, device, folder] = process.argv.slice(2);
+const [address, device, folder, only = ''] = process.argv.slice(2);
 mkdirSync(folder, { recursive: true });
 const phone = await remote({
   hostname: '127.0.0.1',
@@ -70,6 +71,7 @@ async function picture(name) {
   execFileSync('xcrun', ['simctl', 'io', device, 'screenshot', file], { stdio: 'ignore' });
 }
 async function step(name, what) {
+  if (!name.startsWith(only)) return;
   try {
     const said = await what();
     console.log(`${round} ${name}: ${JSON.stringify(said ?? 'ok')}`);
@@ -180,6 +182,76 @@ async function use(name, way, dark) {
     const m = await measure();
     must(m.wide <= 0, `the page is ${m.wide} too wide`);
     return m;
+  });
+  // The film starts by itself when it comes into sight, runs once from the first day to the last, and stays there.
+  await step('film-starts', async () => {
+    const before = await web(now);
+    must(before.year === before.stay, `it stands at year ${before.year} before anybody sees it`);
+    await web(record);
+    await web(() => document.querySelector('.rob-stage').scrollIntoView({ block: 'center', behavior: 'instant' }));
+    for (let i = 1; i <= 7; i++) await picture(`film-runs-${i}`);
+    await wait(6_000);
+    const seen = await web(summary);
+    const after = await web(now);
+    const { years } = seen;
+    const report = JSON.stringify({ seen, after });
+    must(seen.frames > 0, `it does not start: ${report}`);
+    must(years[0] === before.stay && years[1] <= 1, `it does not start at the beginning: ${report}`);
+    must(years.slice(2).every((year, i) => year > years[i + 1]), `it goes back or starts twice: ${report}`);
+    must(seen.last === before.stay && !seen.shrinks, `it does not grow to its end: ${report}`);
+    must(seen.frames > 40, `it jumps instead of moving: ${report}`);
+    must(after.button === before.button && after.says === before.says, `it ends somewhere else: ${report}`);
+    must(after.wide <= 0, `the page is ${after.wide} too wide`);
+    return seen;
+  });
+  // A finger starts it again, stops it on the way, and lets it go on from there.
+  await step('film-button', async () => {
+    const rest = await web(now);
+    const { x, y, width, height } = await touch(rest.button, 'Button');
+    const press = () => phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
+    let stopped = null;
+    for (let i = 0; i < 8 && !stopped; i++) {
+      await wait(400);
+      const running = (await web(now)).button !== rest.button;
+      await press(); // stops it, or starts it again when it was over already
+      await wait(400);
+      const here = await web(now);
+      if (running && here.button === rest.button && here.year < here.stay) stopped = here;
+    }
+    must(stopped, 'a finger cannot stop it on its way');
+    await wait(1_500);
+    const still = await web(now);
+    must(still.year === stopped.year && still.says === stopped.says, `it goes on after Stop: ${JSON.stringify([stopped, still])}`);
+    await picture('film-stopped');
+    await web(record);
+    await press();
+    await wait(9_000);
+    const seen = await web(summary);
+    const report = JSON.stringify([stopped, seen]);
+    must(seen.years[0] === stopped.year && seen.last === stopped.stay && !seen.shrinks, `it does not go on from there: ${report}`);
+    return { stopped, seen };
+  });
+  // The line under it follows a finger to any year, and the page stays where it is.
+  await step('film-line', async () => {
+    const before = await web(now);
+    const name = await web(() => document.querySelector('label[for=film]').textContent.trim().slice(0, 12)); // its value may follow
+    let place = null;
+    for (const one of await phone.$$(`-ios predicate string:type == 'XCUIElementTypeSlider'`).getElements()) {
+      if (!String(await one.getAttribute('label')).startsWith(name)) continue;
+      const rect = await phone.getElementRect(one.elementId);
+      if (rect.width > 60 && rect.y > 0) place = rect;
+    }
+    must(place, `the line "${name}" cannot be found`);
+    const y = place.y + place.height / 2;
+    const at = (share) => place.x + 12 + share * (place.width - 24);
+    await phone.execute('mobile: dragFromToForDuration', { duration: 0.3, fromX: at(1), fromY: y, toX: at(0.4), toY: y });
+    await wait(1_500);
+    const after = await web(now);
+    const report = JSON.stringify([before, after, place]);
+    must(Math.abs(after.year - 0.4 * after.stay) <= 1, `the year does not follow the finger: ${report}`);
+    must(after.says !== before.says, `the sentence does not follow: ${report}`);
+    must(Math.abs(after.page - before.page) < 5, `the page moves while dragging: ${report}`);
+    return after;
   });
   // A city brings its typical home, and "Elsewhere" brings the example back.
   await step('city', async () => {

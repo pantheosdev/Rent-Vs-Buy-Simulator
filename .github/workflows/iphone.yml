@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   # A new version takes some minutes to go live. version.txt names the scripts of the one to test, English and French.
+  # With a third line there, only the steps run that start with that word.
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 65
@@ -67,7 +68,7 @@ jobs:
           npx appium --log-level error > appium.log 2>&1 &
           for i in $(seq 30); do curl -s localhost:4723/status > /dev/null && break; sleep 1; done
           rm -rf pictures # those of the last run
-          node test.mjs https://rent-or-buy.in-canada.workers.dev "$PHONE" pictures
+          node test.mjs https://rent-or-buy.in-canada.workers.dev "$PHONE" pictures "$(sed -n 3p version.txt)"
       - if: always()
         run: tail -40 tools/iphone/appium.log
       - if: always()
