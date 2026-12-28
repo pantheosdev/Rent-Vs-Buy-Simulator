@@ -291,7 +291,7 @@ async function use(name, way, dark) {
     must(Math.abs(after.page - before.page) < 5, `the page moves while dragging: ${report}`);
     return after;
   });
-  // A city brings its typical home, and "Elsewhere" brings the example back.
+  // A city brings its typical home, and "Elsewhere" brings the estimate back.
   await step('city', async () => {
     const go = async (city) => {
       await web((name) => {
@@ -307,7 +307,7 @@ async function use(name, way, dark) {
     await picture('london');
     must(london === '464000,92800,2410', `London has ${london}`);
     const back = await go(first);
-    must(back === '800000,160000,3200', `the example is ${back}`);
+    must(back === '480000,96000,2350', `the estimate is ${back}`);
     return { london, back };
   });
   await step('keyboard', async () => {
@@ -707,7 +707,7 @@ async function use(name, way, dark) {
     must(back[0] === before[0], `it does not go back: ${JSON.stringify([before, back])}`);
     return { before, after };
   });
-  // The island has no typical home, so a price and a rent are entered there.
+  // The island has only an estimate, so a price and a rent are entered there.
   await step('charlottetown', async () => {
     await web(() => {
       const place = document.querySelector('#q-place');
