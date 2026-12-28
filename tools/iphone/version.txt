@@ -1,4 +1,2 @@
-assets/index-C38VEnYo.js
-assets/index-C_ZBg0Th.js
-film
-large
+assets/index-C621cNGX.js
+assets/index-DFjDX-lx.js

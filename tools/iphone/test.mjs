@@ -777,7 +777,7 @@ async function use(name, way, dark) {
     console.log('after the PDF', pages, JSON.stringify(left), JSON.stringify(names.slice(0, 40)));
     await picture('pdf-after');
     must(left[2], `the app is gone, the page shows ${left[1]}`);
-    const menu = /rent-or-buy, PDF|PDF Document|Markup/; // it opens slowly on a busy Mac
+    const menu = /(rent-or-buy|louer-ou-acheter), PDF|PDF Document|Markup/; // it opens slowly on a busy Mac
     for (let i = 0; i < 5 && !menu.test(source); i++) {
       await wait(3_000);
       source = await phone.getPageSource();
