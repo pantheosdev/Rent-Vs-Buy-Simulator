@@ -566,6 +566,34 @@ async function use(name, way, dark) {
     must(Math.abs(after.page - before.page) < 60, 'the page moves while dragging');
     return { before, after };
   });
+  // A finger that only scrolls the page may start on a line, also right on its handle. No answer may change.
+  await step('scroll-over-line', async () => {
+    const answers = () => web(() => [...document.querySelectorAll('.rob-ask input')].map((e) => [e.id, e.value].join()).join(';'));
+    const seen = [];
+    for (const share of [null, 0.8]) {
+      await middle('#s-home_growth_pct');
+      const line = await web(() => {
+        const e = document.querySelector('#s-home_growth_pct');
+        return { share: (e.value - e.min) / (e.max - e.min), page: scrollY };
+      });
+      const named = (name) => String(name).startsWith('Home price growth') || String(name).startsWith('Hausse du prix');
+      let place = null;
+      for (const one of await phone.$$(`-ios predicate string:type == 'XCUIElementTypeSlider'`).getElements()) {
+        const rect = await phone.getElementRect(one.elementId);
+        if (rect.width > 100 && rect.y > 0 && named(await one.getAttribute('label'))) place = rect;
+      }
+      must(place, 'the line cannot be found');
+      const before = await answers();
+      const x = place.x + 12 + (share ?? line.share) * (place.width - 24);
+      const y = place.y + place.height / 2;
+      await phone.execute('mobile: dragFromToForDuration', { duration: 0.05, fromX: x, fromY: y, toX: x, toY: y - 160 });
+      await wait(2_000);
+      const moved = Math.abs((await web(() => scrollY)) - line.page);
+      seen.push({ at: share ?? 'handle', moved });
+      must((await answers()) === before, `scrolling changed an answer: ${JSON.stringify(seen)}`);
+    }
+    return seen;
+  });
   for (const [i, tab] of words.tabs.entries())
     await step(`tab-${i + 1}`, async () => {
       await web(() => document.querySelector('[role=tablist]').scrollIntoView({ behavior: 'instant' }));
