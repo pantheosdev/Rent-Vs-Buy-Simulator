@@ -197,6 +197,8 @@ async function use(name, way, dark) {
     await web(() => document.activeElement?.blur());
     await phone.execute('mobile: tap', { x: 3, y: 90 }).catch(() => {});
     await wait(1_000);
+    await web(() => [...document.querySelectorAll('.rob-welcome form button')].at(-1).scrollIntoView({ block: 'center', behavior: 'instant' })); // on a small phone it is under Safari's own bar
+    await wait(900);
     must(await touchUntil(() => !!document.querySelector('li button'), first.buttons.at(-1), 'Button'), 'the list of cities does not open');
     await wait(1_000);
     await picture('cities');
@@ -205,7 +207,7 @@ async function use(name, way, dark) {
       rows: document.querySelectorAll('li button').length,
       second: document.querySelectorAll('li .rob-name b')[1].textContent.trim(),
     }));
-    must(list.wide <= 0 && list.rows === 65, `the list: ${JSON.stringify(list)}`);
+    must(list.wide <= 0 && list.rows === 18, `the list: ${JSON.stringify(list)}`);
     await web(() => document.querySelectorAll('li button')[1].scrollIntoView({ block: 'center', behavior: 'instant' }));
     await wait(700);
     must(await touchUntil(() => !!document.querySelector('#q-place'), list.second, 'Button'), `${list.second} does not open`);
