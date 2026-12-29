@@ -1,2 +1,1 @@
-english-light welcome: "I don't know where yet. Show me all cities" cannot be found on the screen: [[18,617,339,45],[18,617,339,45]] of 667
-french-dark welcome: "Je ne sais pas où. Voir toutes les villes" cannot be found on the screen: [[18,644,339,45],[18,644,339,45]] of 667
+No problems
