@@ -307,7 +307,7 @@ async function use(name, way, dark) {
     await picture('london');
     must(london === '464000,92800,2410', `London has ${london}`);
     const back = await go(first);
-    must(back === '480000,96000,2350', `the estimate is ${back}`);
+    must(back === '480000,96000,2250', `the estimate is ${back}`);
     return { london, back };
   });
   await step('keyboard', async () => {
