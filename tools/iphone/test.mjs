@@ -203,7 +203,7 @@ async function use(name, way, dark) {
     const list = await web(() => ({
       wide: document.documentElement.scrollWidth - innerWidth,
       rows: document.querySelectorAll('li button').length,
-      second: document.querySelectorAll('li button b')[3].textContent.trim(),
+      second: document.querySelectorAll('li .rob-name b')[1].textContent.trim(),
     }));
     must(list.wide <= 0 && list.rows === 65, `the list: ${JSON.stringify(list)}`);
     await web(() => document.querySelectorAll('li button')[1].scrollIntoView({ block: 'center', behavior: 'instant' }));
