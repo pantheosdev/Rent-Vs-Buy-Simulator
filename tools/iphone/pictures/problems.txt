@@ -1,0 +1,2 @@
+english-light film-button: it goes on after Stop: [{"year":6,"stay":10,"button":"Stop","says":"After 6 years: Renting ahead by $27,000","page":2871,"wide":0},{"year":10,"stay":10,"button":"Play","says":"After 10 years: Renting ahead by $13,000","page":2871,"wide":0}]
+french-dark film-button: it goes on after Stop: [{"year":7,"stay":10,"button":"Arrêter","says":"Après 7 ans : 23 000 $ pour la location","page":3001,"wide":0},{"year":10,"stay":10,"button":"Lancer","says":"Après 10 ans : 13 000 $ pour la location","page":3001,"wide":0}]
