@@ -22,7 +22,7 @@ const phone = await remote({
     'appium:wdaLaunchTimeout': 600_000,
     'appium:wdaConnectionTimeout': 600_000,
     'appium:simulatorStartupTimeout': 180_000,
-    'appium:webviewConnectTimeout': 30_000,
+    'appium:webviewConnectTimeout': 120_000,
   },
 });
 /** Somebody else's answers: a home of $500,000 against a rent of $2,100. */
