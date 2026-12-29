@@ -241,6 +241,12 @@ async function use(name, way, dark) {
   // A finger starts it again, stops it on the way, and lets it go on from there.
   await step('film-button', async () => {
     await middle('.rob-film .rob-controls'); // on a small phone the bar at the bottom covered them
+    for (let k = 0, last = ''; k < 15; k++) {
+      const { year, button } = await web(now); // it starts by itself when it comes into sight
+      if (last === `${year} ${button}`) break;
+      last = `${year} ${button}`;
+      await wait(1_500);
+    }
     const rest = await web(now);
     const { x, y, width, height } = await touch(rest.button, 'Button');
     const press = () => phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
@@ -251,10 +257,10 @@ async function use(name, way, dark) {
       const note = (e) => window.robTaps.push([e.type, Math.round(performance.now()), e.target.textContent.trim().slice(0, 8)]);
       for (const kind of ['touchstart', 'touchend', 'touchcancel', 'click']) document.addEventListener(kind, note, { capture: true, passive: true });
     });
-    // Two taps in a row, with no look in between: on a slow Mac a look takes 2 seconds, and the film is over after 5.
+    // One tap right after the start: on a slow Mac two taps can be more than 5 seconds apart, and by then the film is over.
     for (let i = 0; i < 6 && !stopped; i++) {
       for (let k = 0; k < 10 && (await web(now)).button !== rest.button; k++) await wait(1_000);
-      await press();
+      await web(() => document.querySelector('.rob-film .rob-controls button').click()); // started without a finger
       await press();
       const here = await web(now);
       const taps = await web(() => window.robTaps.splice(0));
