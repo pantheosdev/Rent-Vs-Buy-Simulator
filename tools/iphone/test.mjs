@@ -1,5 +1,5 @@
 /** Uses a website in Safari on a simulated iPhone, with real taps, the real keyboard and pictures of every step.
- * Usage: node test.mjs <address> <device id> <folder for the pictures> [only the steps that start with this] */
+ * Usage: node test.mjs <address> <device id> <folder for the pictures> [only the steps that start with one of these words] */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { remote } from 'webdriverio';
@@ -71,7 +71,7 @@ async function picture(name) {
   execFileSync('xcrun', ['simctl', 'io', device, 'screenshot', file], { stdio: 'ignore' });
 }
 async function step(name, what) {
-  if (!name.startsWith(only)) return;
+  if (only && !only.split(' ').some((word) => name.startsWith(word))) return;
   try {
     const said = await what();
     console.log(`${round} ${name}: ${JSON.stringify(said ?? 'ok')}`);
@@ -91,13 +91,15 @@ async function touch(label, kind = '*') {
   const named = (how) => phone.$$(`-ios predicate string:label ${how} '${text}'${type}`).getElements();
   const all = [...(await named('==')), ...(await named('BEGINSWITH'))];
   const { height: end } = await phone.getWindowRect();
+  const seen = [];
   for (const thing of all) {
     const { x, y, width, height } = await phone.getElementRect(thing.elementId);
+    seen.push([x, y, width, height].map(Math.round));
     if (width < 2 || height < 2 || y < 20 || (kind !== 'Key' && y + height > end - 60)) continue; // not under Safari's own buttons
     await phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
     return { x, y, width, height };
   }
-  throw new Error(`"${label}" cannot be found on the screen`);
+  throw new Error(`"${label}" cannot be found on the screen: ${JSON.stringify(seen)} of ${end}`);
 }
 /** Taps until it answers. The simulated phone is slow and misses a tap now and then, which must stay visible in the report. */
 async function touchUntil(ready, label, kind, value) {
@@ -213,7 +215,7 @@ async function use(name, way, dark) {
     return seen;
   });
   // Only when the film alone is tested: four fresh openings, to see how often it does not start, and whether a small move helps.
-  if (only) {
+  if (only.split(' ').includes('film')) {
     await step('film-again', async () => {
       const all = [];
       for (let i = 0; i < 4; i++) {
@@ -243,13 +245,20 @@ async function use(name, way, dark) {
     const { x, y, width, height } = await touch(rest.button, 'Button');
     const press = () => phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
     let stopped = null;
+    // What reaches the page: a tap the phone loses is the phone's fault, a tap the page does not answer is the page's.
+    await web(() => {
+      window.robTaps = [];
+      const note = (e) => window.robTaps.push([e.type, Math.round(performance.now()), e.target.textContent.trim().slice(0, 8)]);
+      for (const kind of ['touchstart', 'touchend', 'touchcancel', 'click']) document.addEventListener(kind, note, { capture: true, passive: true });
+    });
     // Two taps in a row, with no look in between: on a slow Mac a look takes 2 seconds, and the film is over after 5.
     for (let i = 0; i < 6 && !stopped; i++) {
       for (let k = 0; k < 10 && (await web(now)).button !== rest.button; k++) await wait(1_000);
       await press();
       await press();
       const here = await web(now);
-      console.log(`${round} two taps: ${JSON.stringify([here.year, here.button])}`);
+      const taps = await web(() => window.robTaps.splice(0));
+      console.log(`${round} two taps: ${JSON.stringify([here.year, here.button, taps])}`);
       if (here.button === rest.button && here.year < here.stay) stopped = here;
     }
     must(stopped, 'a finger cannot stop it on its way');

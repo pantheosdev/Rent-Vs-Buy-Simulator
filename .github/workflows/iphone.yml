@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   # A new version takes some minutes to go live. version.txt names the scripts of the one to test, English and French.
-  # With a third line there, only the steps run that start with that word. With a fourth, only that phone: small or large.
+  # With a third line there, only the steps run that start with one of those words. With a fourth, only that phone: small or large.
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 65
