@@ -26,7 +26,7 @@ jobs:
       - name: Choose the phones
         id: phones
         run: |
-          all='[{"mac":"macos-15","kind":"iPhone SE (3rd generation)","ios":"18","name":"small"},{"mac":"macos-26","kind":"iPhone 16 Pro Max","ios":"26","name":"large"}]'
+          all='[{"mac":"macos-15-intel","kind":"iPhone SE (3rd generation)","ios":"18","name":"small"},{"mac":"macos-26-intel","kind":"iPhone 16 Pro Max","ios":"26","name":"large"}]'
           one=$(sed -n 4p tools/iphone/version.txt)
           echo "phones=$(jq -c --arg one "$one" 'map(select($one == "" or .name == $one))' <<< "$all")" >> "$GITHUB_OUTPUT"
       - name: Wait until the site shows this version
@@ -43,11 +43,11 @@ jobs:
     needs: live
     strategy:
       fail-fast: false
-      max-parallel: 1 # GitHub seldom has two Macs free. With none free for 15 minutes it cancels: push again
+      max-parallel: 1 # Macs with an Apple chip are seldom free, so these have an Intel one. With none free for 15 minutes it cancels: push again
       matrix:
         include: ${{ fromJSON(needs.live.outputs.phones) }}
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
