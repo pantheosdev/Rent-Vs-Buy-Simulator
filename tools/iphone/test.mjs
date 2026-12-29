@@ -134,7 +134,8 @@ const measure = () =>
 /** A new Mac is slow, and the first page can take a minute. */
 async function untilReady() {
   for (let i = 0; i < 45; i++) {
-    const isThere = await web(() => !!document.querySelector('#q-price') && !!document.querySelector('[role=slider]')).catch(() => false);
+    // Somebody new sees the welcome first. Everything but its own step looks around with the example.
+    const isThere = await web(() => (document.querySelector('.rob-skip')?.click(), !!document.querySelector('#q-price') && !!document.querySelector('[role=slider]'))).catch(() => false);
     if (isThere) return wait(2_000);
     await wait(2_000);
   }
@@ -176,6 +177,50 @@ async function use(name, way, dark) {
   await untilReady();
   await closeTip();
   await phone.execute('mobile: tap', { x: 3, y: 60 }).catch(() => {});
+  // The first screen, the list of all cities, and a city chosen there with a finger.
+  await step('welcome', async () => {
+    await web(() => localStorage.clear());
+    await open(way, `?${Date.now()}`);
+    for (let i = 0; i < 30 && !(await web(() => !!document.querySelector('#w-place')).catch(() => false)); i++) await wait(1_000);
+    const first = await web(() => ({
+      wide: document.documentElement.scrollWidth - innerWidth,
+      tell: document.querySelector('.rob-tell').getBoundingClientRect().bottom,
+      inner: innerHeight,
+      buttons: [...document.querySelectorAll('.rob-welcome form button')].map((e) => e.textContent.trim()),
+    }));
+    must(first.wide <= 0, `the welcome is ${first.wide} too wide`);
+    await picture('welcome-first');
+    const chosen = await web(() => document.querySelector('#w-place option').textContent.trim());
+    await touch(chosen).catch((error) => console.log(`${round} list of places: ${error.message}`));
+    await wait(1_500);
+    await picture('welcome-places');
+    await web(() => document.activeElement?.blur());
+    await phone.execute('mobile: tap', { x: 3, y: 90 }).catch(() => {});
+    await wait(1_000);
+    must(await touchUntil(() => !!document.querySelector('li button'), first.buttons.at(-1), 'Button'), 'the list of cities does not open');
+    await wait(1_000);
+    await picture('cities');
+    const list = await web(() => ({
+      wide: document.documentElement.scrollWidth - innerWidth,
+      rows: document.querySelectorAll('li button').length,
+      second: document.querySelectorAll('li button b')[3].textContent.trim(),
+    }));
+    must(list.wide <= 0 && list.rows === 65, `the list: ${JSON.stringify(list)}`);
+    await web(() => document.querySelectorAll('li button')[1].scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await wait(700);
+    must(await touchUntil(() => !!document.querySelector('#q-place'), list.second, 'Button'), `${list.second} does not open`);
+    await wait(3_000);
+    const after = await web(() => {
+      const place = document.querySelector('#q-place');
+      return { place: place.selectedOptions[0].textContent.trim(), scroll: scrollY, title: document.querySelector('h1').textContent };
+    });
+    must(after.place === list.second && after.scroll < 5, `it opens ${JSON.stringify(after)}`);
+    await picture('city-opened');
+    await web(() => localStorage.clear());
+    await open(way, `?${Date.now()}`);
+    await untilReady();
+    return { first, list, after };
+  });
   const words = await web(() => {
     const text = (e) => e?.textContent.trim().replace(/\s+/g, ' ');
     return {
