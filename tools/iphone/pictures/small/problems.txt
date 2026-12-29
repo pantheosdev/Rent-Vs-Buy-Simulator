@@ -1,0 +1,2 @@
+english-light assumptions: "Growth, investments and mortgage" cannot be found on the screen
+french-dark film-button: a finger cannot stop it on its way
