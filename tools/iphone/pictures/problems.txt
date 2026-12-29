@@ -1,1 +1,2 @@
-No problems
+english-light answer-first: strict mode violation: `$("-ios class chain:**/XCUIElementTypeWebView")` resolved to 3 elements, expected 1.
+french-dark answer-first: strict mode violation: `$("-ios class chain:**/XCUIElementTypeWebView")` resolved to 3 elements, expected 1.
