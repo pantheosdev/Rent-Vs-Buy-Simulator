@@ -241,6 +241,73 @@ async function use(name, way, dark) {
     must(m.wide <= 0, `the page is ${m.wide} too wide`);
     return m;
   });
+  // The answer stands first, then the home with its price and rent. All other questions come last, and the bar leads there and back.
+  await step('answer-first', async () => {
+    const text = (id) => web((i) => document.querySelector(i)?.textContent.trim().replace(/\s+/g, ' '), id);
+    const begin = await web(() => {
+      const at = (css) => Math.round(document.querySelector(css).getBoundingClientRect().bottom);
+      return {
+        wide: document.documentElement.scrollWidth - innerWidth,
+        inner: innerHeight,
+        answer: at('header .rob-odds'),
+        place: at('#k-place'),
+        price: at('#k-price'),
+        bar: Math.round(document.querySelector('.rob-now').getBoundingClientRect().top),
+      };
+    });
+    must(begin.wide <= 0, `the page is ${begin.wide} too wide`);
+    must(begin.answer < begin.bar, `the answer is under the bar: ${JSON.stringify(begin)}`);
+    await picture('answer-first-top');
+
+    const down = await text('.rob-now a');
+    const isDown = () => Math.abs(document.getElementById('answers').getBoundingClientRect().top) < 150;
+    must(await touchUntil(isDown, down, 'Link'), 'the bar does not lead to the questions');
+    await wait(1_200);
+    await picture('answer-first-questions');
+    const up = await text('.rob-now a');
+    must(up !== down, `the bar still says ${up}`);
+    must(await touchUntil(() => scrollY < 60, up, 'Link'), 'the bar does not lead back to the answer');
+    await wait(1_200);
+
+    // A new price, typed under the answer with the number pad.
+    const title = await web(() => document.querySelector('.rob-odds').textContent);
+    await middle('#k-price');
+    const old = await web(() => document.querySelector('#k-price').value);
+    const field = await web(() => {
+      const { left, top, width, height } = document.querySelector('#k-price').getBoundingClientRect();
+      return { left, top, width, height, off: visualViewport.offsetTop };
+    });
+    const view = await phone.$(`-ios class chain:**/XCUIElementTypeWebView`);
+    const { x, y } = await phone.getElementRect(await view.elementId);
+    await phone.execute('mobile: tap', { x: x + field.left + field.width / 2, y: y + field.top - field.off + field.height / 2 });
+    await wait(1_800);
+    const active = await web(() => document.activeElement.id);
+    await picture('answer-first-keyboard');
+    must(active === 'k-price', `a tap on the price goes to "${active}"`);
+    for (const key of '700000') await touch(key, 'Key');
+    await wait(800);
+    await web(() => document.activeElement.blur());
+    await wait(2_500);
+    const typed = await web(() => [document.querySelector('#k-price').value, document.querySelector('#q-price').value]);
+    must(typed.every((one) => one.replace(/\D/g, '') === '700000'), `the two boxes say ${typed}, before ${old}`);
+    must((await web(() => document.querySelector('.rob-odds').textContent)) !== title, 'the answer does not change');
+
+    // The two bars grow year by year when the button is pressed.
+    await middle('.rob-foot button');
+    await wait(11_000); // they play once by themselves
+    const end = await text('.rob-foot p');
+    const play = await text('.rob-foot button');
+    await touch(play, 'Button');
+    await wait(1_500);
+    const during = await text('.rob-foot p');
+    await picture('answer-first-playing');
+    await wait(11_000);
+    const again = await text('.rob-foot p');
+    must(during !== end && again === end, `playing: ${JSON.stringify([end, during, again])}`);
+    const wide = await web(() => document.documentElement.scrollWidth - innerWidth);
+    must(wide <= 0, `the page is ${wide} too wide at the end`);
+    return { begin, typed, during, end };
+  });
   // The film starts by itself when it comes into sight, runs once from the first day to the last, and stays there.
   await step('film-starts', async () => {
     const before = await web(now);
