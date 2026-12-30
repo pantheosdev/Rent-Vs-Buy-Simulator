@@ -277,7 +277,8 @@ async function use(name, way, dark) {
       const { left, top, width, height } = document.querySelector('#k-price').getBoundingClientRect();
       return { left, top, width, height, off: visualViewport.offsetTop };
     });
-    const view = await phone.$(`-ios class chain:**/XCUIElementTypeWebView`);
+    // Safari has several web views inside each other. The outer one, which comes first, is the page.
+    const [view] = await phone.$$(`-ios class chain:**/XCUIElementTypeWebView`);
     const { x, y } = await phone.getElementRect(await view.elementId);
     await phone.execute('mobile: tap', { x: x + field.left + field.width / 2, y: y + field.top - field.off + field.height / 2 });
     await wait(1_800);
