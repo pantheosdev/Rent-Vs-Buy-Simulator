@@ -95,6 +95,7 @@ async function touch(label, kind = '*') {
   for (const thing of all) {
     const { x, y, width, height } = await phone.getElementRect(thing.elementId);
     seen.push([x, y, width, height].map(Math.round));
+    if (![x, y, width, height].every(Number.isFinite) || Math.max(x, y) > 5_000) continue; // still moving
     if (width < 2 || height < 2 || y < 20 || (kind !== 'Key' && y + height > end - 60)) continue; // not under Safari's own buttons
     await phone.execute('mobile: tap', { x: x + width / 2, y: y + height / 2 });
     return { x, y, width, height };
@@ -104,7 +105,10 @@ async function touch(label, kind = '*') {
 /** Taps until it answers. The simulated phone is slow and misses a tap now and then, which must stay visible in the report. */
 async function touchUntil(ready, label, kind, value) {
   for (let tap = 1; tap <= 3; tap++) {
-    await touch(label, kind);
+    await touch(label, kind).catch((error) => {
+      if (tap === 3) throw error;
+      console.log(`Tap ${tap}: ${error.message.split('\n')[0]}`);
+    });
     for (let i = 0; i < 12; i++) {
       await wait(500);
       if (await web(ready, value)) return tap;
@@ -273,15 +277,13 @@ async function use(name, way, dark) {
     const title = await web(() => document.querySelector('.rob-odds').textContent);
     await middle('#k-price');
     const old = await web(() => document.querySelector('#k-price').value);
-    const field = await web(() => {
-      const { left, top, width, height } = document.querySelector('#k-price').getBoundingClientRect();
-      return { left, top, width, height, off: visualViewport.offsetTop };
-    });
-    // Safari has several web views inside each other. The outer one, which comes first, is the page.
-    const [view] = await phone.$$(`-ios class chain:**/XCUIElementTypeWebView`);
-    const { x, y } = await phone.getElementRect(await view.elementId);
-    await phone.execute('mobile: tap', { x: x + field.left + field.width / 2, y: y + field.top - field.off + field.height / 2 });
-    await wait(1_800);
+    // The same way as in the step "keyboard", which works: by its name, and the phone is asked for the keyboard before the page is.
+    for (let tap = 0; tap < 2 && !(await phone.isKeyboardShown()); tap++) {
+      await touch(words.price, 'TextField');
+      for (let i = 0; i < 6 && !(await phone.isKeyboardShown()); i++) await wait(1_000);
+    }
+    must(await phone.isKeyboardShown(), 'no keyboard');
+    await wait(1_500);
     const active = await web(() => document.activeElement.id);
     await picture('answer-first-keyboard');
     must(active === 'k-price', `a tap on the price goes to "${active}"`);
